@@ -1,0 +1,57 @@
+# LAN gateway. Exposed on the local network via a MetalLB LoadBalancer service.
+
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: lan
+  namespace: envoy-gateway-system
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService:
+        name: envoy-lan
+        type: LoadBalancer
+        # Preserve client source IPs
+        externalTrafficPolicy: Local
+        annotations:
+          # Routes on this gateway are captured by a wildcard DNS record
+          #
+          # TODO: once everything has moved off ingress-nginx, delete the
+          #  manually-created `*.hoyes.dev` CNAME and `ingress-nginx.hoyes.dev`
+          #  A records in Cloudflare, and add `,*.${CLUSTER_DOMAIN}` below.
+          external-dns.kubernetes.io/hostname: ${CLUSTER_NAME}-envoy-lan.${CLUSTER_DOMAIN}
+
+---
+
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: lan
+  namespace: envoy-gateway-system
+spec:
+  gatewayClassName: envoy
+  infrastructure:
+    parametersRef:
+      group: gateway.envoyproxy.io
+      kind: EnvoyProxy
+      name: lan
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          # Only used by https-redirect.yaml
+          from: Same
+    - name: https
+      protocol: HTTPS
+      port: 443
+      hostname: "*.${CLUSTER_DOMAIN}"
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: wildcard-tls
+      allowedRoutes:
+        namespaces:
+          from: All

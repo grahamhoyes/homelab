@@ -42,6 +42,13 @@
       // prior to Renovate 42.
       matchDepNames: ['/^ghcr\.io\//'],
       minimumReleaseAgeBehaviour: 'timestamp-optional',
-    }
+    },
+    {
+      // Envoy Gateway's controller and CRD charts are released together and
+      // must stay on the same version, so update them in a single PR.
+      matchManagers: ['flux'],
+      matchDepNames: ['gateway-helm', 'gateway-crds-helm'],
+      groupName: 'envoy-gateway',
+    },
   ],
 }

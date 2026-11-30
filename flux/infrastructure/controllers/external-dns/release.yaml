@@ -20,6 +20,7 @@ spec:
     sources:
       - ingress
       - service
+      - gateway-httproute
     txtOwnerId: ${CLUSTER_NAME}
 
     provider:
@@ -30,6 +31,10 @@ spec:
       # The regular nginx class uses a wildcard DNS record, so isn't managed by external-dns
       - --ingress-class=nginx-cloudflare
       - --ingress-class=nginx-tailscale
+      # Same idea for Envoy Gateway: only publish HTTPRoutes attached to
+      # Gateways that opt in (tailscale, cloudflare). The LAN gateway uses a
+      # wildcard record instead.
+      - --gateway-label-filter=hoyes.dev/external-dns=true
 
     env:
       - name: CF_API_TOKEN

@@ -1,0 +1,23 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: envoy-gateway
+  namespace: envoy-gateway-system
+spec:
+  releaseName: envoy-gateway
+  interval: 10m
+  dependsOn:
+    - name: envoy-gateway-crds
+  chart:
+    spec:
+      chart: gateway-helm
+      version: 1.10.0
+      reconcileStrategy: ChartVersion
+      sourceRef:
+        kind: HelmRepository
+        name: envoyproxy
+        namespace: flux-system
+  values:
+    # CRDs are managed by the envoy-gateway-crds release (see crds-release.yaml)
+    crds:
+      enabled: false

@@ -1,0 +1,43 @@
+# Envoy Gateway CRDs and controller
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: envoy-gateway
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./flux/infrastructure/envoy-gateway/app
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: cluster-vars
+
+---
+
+# GatewayClass, Gateways, certificates, and gateway-wide policies
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: envoy-gateway-config
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./flux/infrastructure/envoy-gateway/config
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  dependsOn:
+    - name: envoy-gateway
+    # For cert-manager CRDs and the letsencrypt ClusterIssuer
+    # TODO(#418): Switch to cert-manager-config
+    - name: infrastructure-configs
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: cluster-vars

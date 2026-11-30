@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - gatewayclass.yaml
+  - certificates.yaml
+  - gateway-lan.yaml
+  - gateway-tailscale.yaml
+  - gateway-cloudflare.yaml
+  - https-redirect.yaml
+  - backend-traffic-policy.yaml

@@ -1,0 +1,26 @@
+# Envoy's default route timeout is 15s for the entire response, which breaks
+# large uploads/downloads. We disable this timeout to match the behaviour of
+# ingress-nginx, which only had idle timeouts. Envoy's stream idle timeout
+# (5m default) still applies.
+#
+# Individual routes can override this with `timeouts.request` on their
+# HTTPRoute rules.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: default-timeouts
+  namespace: envoy-gateway-system
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: lan
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: tailscale
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: cloudflare
+  timeout:
+    http:
+      requestTimeout: "0s"

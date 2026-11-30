@@ -21,13 +21,10 @@ spec:
       secretName: cloudflare-tunnel-credentials
 
       ingress:
-        # The *.hoyes.dev CNAME wildcard points to the regular ingress-nginx controller.
-        # To use the tunnel, external-dns annotations must be added to the ingress resources.
+        # Public hostnames are created by external-dns for HTTPRoutes attached
+        # to the `cloudflare` Gateway (see flux/infrastructure/envoy-gateway).
         - hostname: "*.hoyes.dev"
-          service: "https://ingress-nginx-cloudflare-controller.ingress-nginx.svc.cluster.local:443"
-          originRequest:
-            # The ingress-nginx controller uses a self-signed certificate
-            noTLSVerify: true
+          service: "http://envoy-cloudflare.envoy-gateway-system.svc.cluster.local:80"
 
     image:
       repository: cloudflare/cloudflared
