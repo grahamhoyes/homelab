@@ -8,7 +8,7 @@ This deploys [Envoy Gateway](https://gateway.envoyproxy.io/) with three Gateways
 | `tailscale` | Tailnet only, with custom domains |
 | `cloudflare` | Public internet, through a Cloudflare Tunnel |
 
-DNS records are managed by [external-dns](../controllers/external-dns/release.yaml) with the `gateway-httproute` source. It only publishes routes on Gateways labelled `hoyes.dev/external-dns: "true"` (`tailscale` and `cloudflare`), and uses each Gateway's `external-dns.kubernetes.io/target` annotation as the target for its routes' records.
+DNS records are managed by [external-dns](../controllers/external-dns/release.yaml). The `lan` and `tailscale` Gateways each have a wildcard record, published from an annotation on their Service. The `cloudflare` Gateway's routes get individual records instead (see below).
 
 ## LAN
 
@@ -34,14 +34,13 @@ spec:
 
 ## Tailscale
 
-This exposes services on the tailnet at custom domains with real TLS certificates, instead of MagicDNS names. How it works ([gateway-tailscale.yaml](./config/gateway-tailscale.yaml)):
+This exposes services on the tailnet at `*.ts.hoyes.dev` with real TLS certificates, instead of MagicDNS names. How it works ([gateway-tailscale.yaml](./config/gateway-tailscale.yaml)):
 
 - The Gateway's `EnvoyProxy` gives its Service `loadBalancerClass: tailscale`, so the [Tailscale operator](https://tailscale.com/kb/1236/kubernetes-operator) creates a proxy for it on the tailnet.
-- An external-dns annotation on the Service creates `hoyeslab-envoy-tailscale.hoyes.dev`, a public A record pointing at the proxy's tailnet IP. Anyone can resolve it, but the IP is only reachable from the tailnet.
-- The Gateway's target annotation points at that record, so each route hostname gets a CNAME to it.
-- The listeners use wildcard certificates for `*.ts.hoyes.dev` and `*.hoyes.dev` from cert-manager, using a DNS-01 challenge since Let's Encrypt can't reach the tailnet.
+- An external-dns annotation on the Service creates a public `*.ts.hoyes.dev` wildcard A record pointing to the proxy's tailnet IP. Anyone can resolve it, but the IP is only reachable from the tailnet.
+- The listener uses a wildcard certificate for `*.ts.hoyes.dev` from cert-manager, using a DNS-01 challenge since Let's Encrypt can't reach the tailnet.
 
-Routes don't need any annotations. Hostnames can be under `*.ts.hoyes.dev` or `*.hoyes.dev`:
+Routes don't get individual DNS records or need any annotations:
 
 ```yaml
 apiVersion: gateway.networking.k8s.io/v1
@@ -68,6 +67,7 @@ This exposes services to the public internet through a Cloudflare Tunnel, withou
 - The Gateway's `EnvoyProxy` gives its Service `type: ClusterIP`, so it isn't reachable from outside the cluster.
 - [cloudflared](../controllers/cloudflare/README.md) runs a locally-managed tunnel with a single ingress rule, sending requests it receives for `*.hoyes.dev` to that Service over plain HTTP. TLS terminates at Cloudflare's edge.
   - The `*.hoyes.dev` hostname means `cloudflared` will accept that hostname, not that all requests under that DNS wildcard go there. `*.hoyes.dev` is still routed to the [LAN Gateway](#lan).
+- The Gateway is labelled `hoyes.dev/external-dns: "true"`. external-dns (with the `gateway-httproute` source and `--gateway-label-filter`) only publishes routes on Gateways with that label.
 - The Gateway's target annotation is `hoyeslab-tunnel.hoyes.dev`, a CNAME to `<tunnel ID>.cfargotunnel.com` created during tunnel setup. Each route hostname gets a CNAME to it, thus bypassing the wildcard record for the LAN Gateway.
 
 Routes must enable Cloudflare proxying themselves, since external-dns only reads the target annotation from Gateways:
