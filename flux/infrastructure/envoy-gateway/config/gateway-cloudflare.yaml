@@ -53,3 +53,49 @@ spec:
       allowedRoutes:
         namespaces:
           from: All
+
+---
+
+# Trust the X-Forwarded-* headers set by cloudflared. Without this, Envoy
+# replaces `X-Forwarded-Proto: https` with `http` (the scheme of the tunnel's
+# connection to Envoy), which may break apps expecting https. It also gives
+# apps the visitor's IP from X-Forwarded-For.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: cloudflare
+  namespace: envoy-gateway-system
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: cloudflare
+  clientIPDetection:
+    xForwardedFor:
+      numTrustedHops: 1
+
+---
+
+# Only cloudflared may connect to this gateway's Envoy pods. Since the
+# ClientTrafficPolicy above trusts the X-Forwarded-* headers it receives, any
+# other pod could otherwise forge them. Health probes from the kubelet are
+# still allowed by Cilium.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cloudflare
+  namespace: envoy-gateway-system
+spec:
+  podSelector:
+    matchLabels:
+      gateway.envoyproxy.io/owning-gateway-name: cloudflare
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: cloudflare
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: cloudflare-tunnel

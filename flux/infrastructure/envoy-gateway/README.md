@@ -67,6 +67,7 @@ This exposes services to the public internet through a Cloudflare Tunnel, withou
 - The Gateway's `EnvoyProxy` gives its Service `type: ClusterIP`, so it isn't reachable from outside the cluster.
 - [cloudflared](../controllers/cloudflare/README.md) runs a locally-managed tunnel with a single ingress rule, sending requests it receives for `*.hoyes.dev` to that Service over plain HTTP. TLS terminates at Cloudflare's edge.
   - The `*.hoyes.dev` hostname means `cloudflared` will accept that hostname, not that all requests under that DNS wildcard go there. `*.hoyes.dev` is still routed to the [LAN Gateway](#lan).
+- A `ClientTrafficPolicy` makes Envoy trust the `X-Forwarded-For` and `X-Forwarded-Proto` headers from cloudflared. Otherwise, Envoy would set `X-Forwarded-Proto: http` (the scheme of its connection to cloudflared), and apps behind it would think they're being served over HTTP. A `NetworkPolicy` only allows cloudflared to connect, so other pods can't forge those headers.
 - The Gateway is labelled `hoyes.dev/external-dns: "true"`. external-dns (with the `gateway-httproute` source and `--gateway-label-filter`) only publishes routes on Gateways with that label.
 - The Gateway's target annotation is `hoyeslab-tunnel.hoyes.dev`, a CNAME to `<tunnel ID>.cfargotunnel.com` created during tunnel setup. Each route hostname gets a CNAME to it, thus bypassing the wildcard record for the LAN Gateway.
 
