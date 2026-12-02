@@ -1,0 +1,37 @@
+# Wildcard certificates for TLS termination at the Gateways.
+#
+# We intentionally use explicit wildcard Certificates rather than cert-manager's
+# Gateway API integration (cert-manager.io/cluster-issuer annotation on the
+# Gateway) so individual hostnames don't end up in certificate transparency
+# logs, and multiple Gateways can share one certificate.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: wildcard-tls
+  namespace: envoy-gateway-system
+spec:
+  secretName: wildcard-tls
+  dnsNames:
+    - "${CLUSTER_DOMAIN}"
+    - "*.${CLUSTER_DOMAIN}"
+  issuerRef:
+    name: letsencrypt
+    kind: ClusterIssuer
+
+---
+
+# Wildcard certificate for the tailscale Gateway. Lets us use custom hostnames
+# instead of MagicDNS.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: wildcard-ts-tls
+  namespace: envoy-gateway-system
+spec:
+  secretName: wildcard-ts-tls
+  dnsNames:
+    - "ts.${CLUSTER_DOMAIN}"
+    - "*.ts.${CLUSTER_DOMAIN}"
+  issuerRef:
+    name: letsencrypt
+    kind: ClusterIssuer

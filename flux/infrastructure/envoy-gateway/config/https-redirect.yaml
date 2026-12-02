@@ -1,0 +1,19 @@
+# Redirect plain HTTP to HTTPS on the LAN and Tailscale gateways
+# (Cloudflare always connects over HTTPS)
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: https-redirect
+  namespace: envoy-gateway-system
+spec:
+  parentRefs:
+    - name: lan
+      sectionName: http
+    - name: tailscale
+      sectionName: http
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            statusCode: 301

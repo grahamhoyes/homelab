@@ -1,0 +1,10 @@
+# A single GatewayClass handled by the Envoy Gateway controller. Each Gateway
+# gets its own Envoy deployment + Service, configured via the EnvoyProxy
+# referenced in the Gateway's spec.infrastructure.parametersRef.
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: envoy
+spec:
+  # Default controller name
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller

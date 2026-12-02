@@ -1,0 +1,15 @@
+# The controller chart, unpacked so its plain CRD files can be applied by crds.yaml
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: envoy-gateway-crds
+  namespace: flux-system
+spec:
+  interval: 1h
+  url: oci://docker.io/envoyproxy/gateway-helm
+  # Keep in sync with the chart version in ../app/release.yaml
+  ref:
+    tag: 1.10.0
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: extract

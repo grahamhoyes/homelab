@@ -42,6 +42,13 @@
       // prior to Renovate 42.
       matchDepNames: ['/^ghcr\.io\//'],
       minimumReleaseAgeBehaviour: 'timestamp-optional',
-    }
+    },
+    {
+      // Envoy Gateway's chart and the OCIRepository its CRDs are taken from
+      // must stay on the same version, so update them in a single PR.
+      matchManagers: ['flux'],
+      matchPackageNames: ['docker.io/envoyproxy/gateway-helm'],
+      groupName: 'envoy-gateway',
+    },
   ],
 }
