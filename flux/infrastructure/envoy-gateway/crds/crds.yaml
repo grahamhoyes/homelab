@@ -1,0 +1,23 @@
+# Envoy Gateway's CRDs (EnvoyProxy, BackendTrafficPolicy, etc.), applied
+# server-side from the controller chart.
+#
+# These can't be installed with Helm: the release secret would be over the 1 MiB
+# limit. See https://gateway.envoyproxy.io/docs/install/gateway-crds-helm-api/
+#
+# The Gateway API CRDs aren't installed here, because k3s installs them. Check
+# the Envoy Gateway version against the installed Gateway API version in the
+# compatibility matrix: https://gateway.envoyproxy.io/news/releases/matrix/
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: envoy-gateway-crds-files
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./gateway-helm/charts/crds/crds/generated
+  # Deleting the CRDs would delete every Gateway config resource, so don't prune
+  prune: false
+  wait: true
+  sourceRef:
+    kind: OCIRepository
+    name: envoy-gateway-crds

@@ -44,10 +44,10 @@
       minimumReleaseAgeBehaviour: 'timestamp-optional',
     },
     {
-      // Envoy Gateway's controller and CRD charts are released together and
+      // Envoy Gateway's chart and the OCIRepository its CRDs are taken from
       // must stay on the same version, so update them in a single PR.
       matchManagers: ['flux'],
-      matchDepNames: ['gateway-helm', 'gateway-crds-helm'],
+      matchPackageNames: ['docker.io/envoyproxy/gateway-helm'],
       groupName: 'envoy-gateway',
     },
   ],

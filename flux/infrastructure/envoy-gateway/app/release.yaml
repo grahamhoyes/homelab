@@ -6,8 +6,6 @@ metadata:
 spec:
   releaseName: envoy-gateway
   interval: 10m
-  dependsOn:
-    - name: envoy-gateway-crds
   chart:
     spec:
       chart: gateway-helm
@@ -18,6 +16,9 @@ spec:
         name: envoyproxy
         namespace: flux-system
   values:
-    # CRDs are managed by the envoy-gateway-crds release (see crds-release.yaml)
+    # CRDs are applied by ../crds instead, since they're
+    # too large to install with Helm
+    #
+    # Disabling them here keeps them out of the Helm release secret
     crds:
       enabled: false
