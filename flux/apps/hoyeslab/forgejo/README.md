@@ -1,6 +1,6 @@
 # Forgejo
 
-This set of manifests deploys [Forgejo](https://forgejo.org/), a self-hosted git forge. It's reachable on my LAN at `https://code.hoyes.dev` (web) and `git@git.hoyes.dev:user/repo.git` (SSH clone). The instance is currently private only via the regular `nginx` ingress class, but it's designed so that exposing it publicly via a Cloudflare tunnel later requires minimal changes.
+This set of manifests deploys [Forgejo](https://forgejo.org/), a self-hosted git forge. It's reachable on my LAN at `https://code.hoyes.dev` (web) and `git@git.hoyes.dev:user/repo.git` (SSH clone). The instance is currently private only via the `lan` [Envoy Gateway](/flux/infrastructure/envoy-gateway/README.md), but it's designed so that exposing it publicly via a Cloudflare tunnel later requires minimal changes.
 
 ## Pre-requisites
 
@@ -9,7 +9,7 @@ This setup requires a few things available in the cluster:
 - [Dragonfly Operator](https://www.dragonflydb.io/) for a Redis-compatible cache ([my deployment](/flux/apps/hoyeslab/database/dragonfly/)).
 - [MetalLB](https://metallb.io/) (or equivalent) for `LoadBalancer` services.
 - [external-dns](/flux/infrastructure/controllers/external-dns/) configured to watch Services. This is what auto-creates the `git.hoyes.dev` A record from a Service annotation.
-- [cert-manager](/flux/infrastructure/controllers/cert-manager/) with a `letsencrypt` ClusterIssuer for the wildcard `*.hoyes.dev` certificate.
+- [Envoy Gateway](/flux/infrastructure/envoy-gateway/README.md).
 - An NFS server with an SSD-backed share (see below).
 - [1Password Operator](/flux/infrastructure/foundation/1password/) (or any way of getting an admin user secret into the cluster).
 
@@ -21,7 +21,7 @@ The `forgejo` namespace contains three logical pieces:
 - **Dragonfly** (`dragonfly/`): a single-replica Redis-compatible cache, used by Forgejo for the cache, queue, and session backends.
 - **Forgejo** (`forgejo/`): the application itself, deployed via the [official Helm chart](https://artifacthub.io/packages/helm/forgejo-helm/forgejo). The PV, PVC, and 1Password secret are managed alongside the `HelmRelease`.
 
-The `kustomization.yaml` at the top of this directory pulls all three together, plus a namespace and a wildcard certificate.
+The `kustomization.yaml` at the top of this directory pulls all three together, plus a namespace.
 
 ## Storage
 
@@ -57,7 +57,7 @@ We deliberately don't manage these via 1Password. The keys are generated on firs
 
 The web UI is at `https://code.hoyes.dev`. SSH clones use `git@git.hoyes.dev:user/repo.git`, which is necessarily on a different subdomain / IP address.
 
-The Forgejo SSH server runs on port 22 and is exposed via a `LoadBalancer` service. Sharing an IP address with the `nginx-ingress` controller [using MetalLB](https://metallb.universe.tf/usage/#ip-address-sharing) is not possible, since both would need to use `externalTrafficPolicy: Cluster`. We prefer to use `externalTrafficPolicy: Local` to preserve client IPs, hence we need a separate service and load balancer IP address for SSH.
+The Forgejo SSH server runs on port 22 and is exposed via a `LoadBalancer` service. Sharing an IP address with the `lan` Gateway [using MetalLB](https://metallb.universe.tf/usage/#ip-address-sharing) is not possible, since both would need to use `externalTrafficPolicy: Cluster`. We prefer to use `externalTrafficPolicy: Local` to preserve client IPs, hence we need a separate service and load balancer IP address for SSH.
 
 Creating the separate A record is handled by an External DNS annotation on the load balancer service.
 
@@ -90,6 +90,6 @@ Then log in at `https://code.hoyes.dev` with the admin credentials. If desired, 
 - `replicaCount: 1` is enforced even though the storage layer supports HA
   - The chart itself warns against `replicaCount > 1`
   - The default indexer used, bleve, does not support HA. We would need to switch to elasticsearch.
-- `externalTrafficPolicy: Local` with a single replica means SSH and HTTPS traffic only land on the node currently running the Forgejo pod. A node failure breaks both until the pod reschedules and MetalLB re-elects. Same property as nginx-ingress today.
+- `externalTrafficPolicy: Local` with a single replica means SSH and HTTPS traffic only land on the node currently running the Forgejo pod. A node failure would mean both break until the pod reschedules and MetalLB re-elects. Same property as the `lan` Gateway today.
 - Forgejo Actions are enabled in the config but no runners are deployed yet. Need to deploy a runner with access to this Forgejo instance and a registration token from the admin UI.
-- The instance is private to my LAN today. To go public, add an Ingress with the `nginx-cloudflare` class (see [ingress-nginx README](/flux/infrastructure/controllers/ingress-nginx/README.md)), put a Cloudflare Access policy in front, and revisit `REQUIRE_SIGNIN_VIEW` and registration settings. Consider adding NetworkPolicies for namespace isolation at that point.
+- The instance is private to my LAN today. To go public, add an HTTPRoute on the `cloudflare` Gateway (see [Envoy Gateway README](/flux/infrastructure/envoy-gateway/README.md#cloudflare)), put a Cloudflare Access policy in front, and revisit `REQUIRE_SIGNIN_VIEW` and registration settings. Consider adding NetworkPolicies for namespace isolation at that point.

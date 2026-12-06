@@ -1,4 +1,4 @@
-# Kubernetes Ingress for External Services
+# Kubernetes Routes for External Services
 
 I have a number of things that run outside of Kubernetes:
 
@@ -16,7 +16,7 @@ Most of these I want to be easily accessible on my local network, with the follo
 1. Accessible from a subdomain of `hoyes.dev`
 2. DNS records don't have to be created for every service.
     - This effectively mandates that there be a reverse proxy that captures `*.hoyes.dev`
-    - The main reasons for this are convienence (DNS propagation is annoying) and to avoid leaking the names of services I run over public DNS (I don't want to run my own DNS server)
+    - The main reasons for this are convienence (DNS propagation is annoying) and to avoid leaking the names of services I run over public DNS (I don't want to rely on a private DNS server)
 3. Uses a wildcard SSL certificate
     - Also to avoid leaking the names of services to the certificate transparency logs
 
@@ -28,15 +28,15 @@ I previously accomplished this by:
 
 I've done something similar in other locations using [Nginx Proxy Manager](https://nginxproxymanager.com/) as well, which is easier to use and handles the SSL directly. I'm sure Caddy would be great too.
 
-Now that I have a bunch of ingresses here in Kubernetes, I want to route `*.hoyes.dev` to the Load Balancer IP of the nginx-ingress controller. That saves me from having to deal with External DNS (which violates requirement #2), and I get greater redundancy by way of the cluster vs doing it only on my NAS.
+Now that I have a bunch of services here in Kubernetes, I route `*.hoyes.dev` to the Load Balancer IP of the `lan` [Envoy Gateway](/flux/infrastructure/envoy-gateway/README.md). That saves me from having to deal with External DNS (which violates requirement #2), and I get greater redundancy by way of the cluster vs doing it only on my NAS.
 
 Note: Obviously configuring these records here violates the constrant of not leaking the names of all services I run. The ones in this repo I don't care about, and the rest are configured via a separate private repository (added to flux [here](/flux/repositories/homelab-private.yaml)).
 
-## Configuring Ingresses
+## Configuring Routes
 
-Kubernetes Ingresses are normally backed by Services. Services typically use a selector to select a set of pods, or are of type `ExternalName` which can route to external DNS records (basically a CNAME). To configure IP addresses ourselves, we go one layer deeper and manually create an [EndpointSlice](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/) that's normally created automatically be a Service.
+HTTPRoutes are normally backed by Services. Services typically use a selector to select a set of pods, or are of type `ExternalName` which can route to external DNS records (basically a CNAME). To configure IP addresses ourselves, we go one layer deeper and manually create an [EndpointSlice](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/) that's normally created automatically be a Service.
 
-We can create the resoures for an external service running at `192.168.1.2` on port `1234` as follows:
+We can create the resources for an external service running at `192.168.1.2` on port `1234` as follows:
 
 ```yaml
 apiVersion: v1
@@ -46,7 +46,7 @@ metadata:
   namespace: default
 spec:
   ports:
-    - name: web         # Port name the service exposes. Could also be called `http`.
+    - name: http        # Port name the service exposes. Must match the port name in the EndpointSlice.
       port: 80          # Port number the service exposes
       targetPort: http  # Target port in the EndpointSlice (can be name or number)
       protocol: TCP
@@ -62,7 +62,7 @@ metadata:
     kubernetes.io/service-name: myservice-proxy
 addressType: IPv4
 ports:
-  - name: http          # Port name, referenced by the Service above
+  - name: http          # Port name, must match the Service above
     port: 1234          # Actual port of the thing we're proxying to
     protocol: TCP
 endpoints:
@@ -71,30 +71,22 @@ endpoints:
 
 ---
 
-apiVersion: networking.k8s.io/v1
-kind: Ingress
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
   name: myservice-proxy
   namespace: default
 spec:
-  ingressClassName: nginx
+  # TLS is terminated by the Gateway, using its wildcard certificate
+  parentRefs:
+    - name: lan
+      namespace: envoy-gateway-system
+  hostnames:
+    - myservice.hoyes.dev
   rules:
-    - host: myservice.hoyes.dev
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: myservice-proxy
-                port:
-                  name: web  # Port name in the Service
-
-  # This assumes there's already a TLS secret created by a cert-manager Certificate resource
-  tls:
-    - hosts:
-        - myservice.hoyes.dev
-      secretName: hoyes-dev-tls
+    - backendRefs:
+        - name: myservice-proxy
+          port: 80      # Port number in the Service
 ```
 
 ## Helm Chart
@@ -108,8 +100,17 @@ services:
     port: 1234
     domain: myservice.hoyes.dev
 
+httpRoute:
+  parentRefs:
+    - name: lan
+      namespace: envoy-gateway-system
+```
+
+To use an Ingress instead of a Gateway and HttpRoute, remove the `httpRoute` section and specify an ingress class and TLS certificate (which must exist in the target namespace):
+
+```yaml
 ingress:
-  className: nginx
+  className: traefik
   tls:
     secretName: hoyes-dev-tls
 ```
