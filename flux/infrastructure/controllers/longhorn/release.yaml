@@ -28,10 +28,8 @@ spec:
       # need to enable "Allow connections from non-privileged ports".
       backupTarget: "nfs://ds920.hoyes.dev:/volume1/app-backups/longhorn"
     # The UI has no authentication, so only expose it on the tailnet
-    httproute:
+    ingress:
       enabled: true
-      parentRefs:
-        - name: tailscale
-          namespace: envoy-gateway-system
-      hostnames:
-        - longhorn.ts.hoyes.dev
+      ingressClassName: tailscale
+      host: longhorn
+      tls: true
