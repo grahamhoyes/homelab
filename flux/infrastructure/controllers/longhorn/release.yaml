@@ -27,13 +27,11 @@ spec:
       # regular kubernetes NFS volumes). On the NFS Permissions for the share on Synology,
       # need to enable "Allow connections from non-privileged ports".
       backupTarget: "nfs://ds920.hoyes.dev:/volume1/app-backups/longhorn"
-    ingress:
+    # The UI has no authentication, so only expose it on the tailnet
+    httproute:
       enabled: true
-      tls: true
-      ingressClassName: nginx-tailscale
-      annotations:
-        external-dns.kubernetes.io/hostname: longhorn.hoyes.dev
-        external-dns.kubernetes.io/target: ingress-nginx-tailscale.hoyes.dev
-        cert-manager.io/cluster-issuer: letsencrypt
-      host: longhorn.hoyes.dev
-      tlsSecret: longhorn-tls
+      parentRefs:
+        - name: tailscale
+          namespace: envoy-gateway-system
+      hostnames:
+        - longhorn.ts.hoyes.dev

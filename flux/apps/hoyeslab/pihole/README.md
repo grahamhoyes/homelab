@@ -25,10 +25,10 @@ The way this is setup assumes you have a few things already available in your cl
 There are three components for this setup:
 - A primary Pi-hole instance, created with a `StatefulSet` with one replica.
     - This has a service of type `LoadBalancer` for a dedicated IP address that should be set as the primary DNS server in your router / clients.
-    - It also has an ingress for reaching the web UI.
+    - It also has an HTTPRoute for reaching the web UI.
 - A secondary set of Pi-hole instances, created with a `StatefulSet` with multiple replicas. I use two replicas, but you can have as many as you want.
     - These share a service of type `LoadBalancer`, which should be set as the secondary DNS server in your router / clients.
-    - These do not have an ingress for accessing the web UI, and their load balancer services don't expose the web UI ports either.
+    - These do not have an HTTPRoute for accessing the web UI, and their load balancer services don't expose the web UI ports either.
 - [nebula-sync](https://github.com/lovelaze/nebula-sync/tree/main) for syncing configuration from the primary instance to the replicas.
 
 <p align="center" style="text-align:center">
@@ -50,7 +50,6 @@ Let's look at the directory tree for all the kubernetes services (slightly rearr
 ```
 .
 ├── kustomization.yaml
-├── certificate.yaml
 ├── namespace.yaml
 ├── nebula-sync
 │   └── kustomization.yaml
@@ -66,7 +65,7 @@ Let's look at the directory tree for all the kubernetes services (slightly rearr
     ├── overlays
     │   ├── primary
     │   │   ├── kustomization.yaml
-    │   │   ├── ingress.yaml
+    │   │   ├── httproute.yaml
     │   │   ├── service-headless.patch.yaml
     │   │   ├── service-lb.patch.yaml
     │   │   ├── service-lb-tcp.patch.yaml
@@ -82,7 +81,7 @@ Let's look at the directory tree for all the kubernetes services (slightly rearr
 
 Each of the `kustomization.yaml` files points to either a list of yaml files to deploy, or to directories containing another `kustomization.yaml`.
 
-The root Kustomization deploys the base resources (the namespace and a certificate for the ingress), then points to the `nebula-sync` and `pihole` Kustomizations. `nebula-sync` is straightforward, having just a deployment.
+The root Kustomization deploys the base resources (the namespace), then points to the `nebula-sync` and `pihole` Kustomizations. `nebula-sync` is straightforward, having just a deployment.
 
 The `pihole` Kustomization ([pihole/kustomization.yaml](./pihole/kustomization.yaml)) is more complex. It configures the shared resources (secret for the web UI and a pod disruption budget), then points at the kustomizations for the [primary](./pihole/overlays/primary/kustomization.yaml) and [replica](./pihole/overlays/replica/kustomization.yaml) overlays.
 
@@ -97,7 +96,7 @@ Patches are responsible for:
 - Setting metadata and selectors (via the `app.kubernetes.io/component` annotation)
 - Adding the web UI ports to the TCP service for the primary instance
 
-Lastly, the primary overlay also deploys an ingress for the web UI.
+Lastly, the primary overlay also deploys an HTTPRoute for the web UI.
 
 If you're in the same directory as this readme, you can locally render the full kustomization with:
 
@@ -165,7 +164,7 @@ See [Pi-hole's documentation on router setup](https://docs.pi-hole.net/routers/u
 
 ## Limitations
 
-- Query logs are only saved on the instance where the request lands. The replica servers don't have ingresses, so troubleshooting blocked queries that land on them can be tricky.
+- Query logs are only saved on the instance where the request lands. The replica servers don't have HTTPRoutes, so troubleshooting blocked queries that land on them can be tricky.
     - You can use `kubectl port-forward -n pihole pod/pihole-replica-0 8080:80` to access the first replica at `localhost:8080/admin` and so on.
 - I don't use Pi-hole as a DHCP server. In order to do that:
     - Add the `NET_ADMIN` capability to the pod's security context.

@@ -1,7 +1,7 @@
 # Ingress Nginx
 
 > [!WARNING]
-> ingress-nginx was retired in March 2026 and no longer receives security fixes. It is being replaced by [Envoy Gateway](../../envoy-gateway/README.md). Don't add new Ingresses here. The Cloudflare Tunnel already points at Envoy Gateway, so the `nginx-cloudflare` class below no longer receives traffic.
+> ingress-nginx was retired in March 2026 and no longer receives security fixes. It has been replaced by [Envoy Gateway](../../envoy-gateway/README.md). Nothing uses the ingress classes below anymore. Don't add new Ingresses here.
 
 I have 3 separate deployments of [ingress-nginx](https://github.com/kubernetes/ingress-nginx) for different purposes. They are described below by ingress class name.
 

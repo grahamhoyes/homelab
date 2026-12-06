@@ -86,23 +86,13 @@ spec:
             - path: /external/graham
               readOnly: true
 
-      ingress:
+      route:
         main:
-          enabled: true
-          className: nginx
-          annotations:
-            # Remove the body limit on file uploads
-            nginx.ingress.kubernetes.io/proxy-body-size: "0"
-          hosts:
-            - host: immich.hoyes.dev
-              paths:
-                - path: /
-                  service:
-                    identifier: main
-          tls:
-            - hosts:
-                - immich.hoyes.dev
-              secretName: hoyes-dev-tls
+          parentRefs:
+            - name: lan
+              namespace: envoy-gateway-system
+          hostnames:
+            - immich.hoyes.dev
 
       controllers:
         main:

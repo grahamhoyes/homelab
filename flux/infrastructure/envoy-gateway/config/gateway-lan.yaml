@@ -15,12 +15,8 @@ spec:
         # Preserve client source IPs
         externalTrafficPolicy: Local
         annotations:
-          # Routes on this gateway are captured by a wildcard DNS record
-          #
-          # TODO: once everything has moved off ingress-nginx, delete the
-          #  manually-created `*.hoyes.dev` CNAME and `ingress-nginx.hoyes.dev`
-          #  A records in Cloudflare, and add `,*.${CLUSTER_DOMAIN}` below.
-          external-dns.kubernetes.io/hostname: ${CLUSTER_NAME}-envoy-lan.${CLUSTER_DOMAIN}
+          # Routes on this gateway are captured by the wildcard DNS record
+          external-dns.kubernetes.io/hostname: ${CLUSTER_NAME}-envoy-lan.${CLUSTER_DOMAIN},*.${CLUSTER_DOMAIN}
 
 ---
 

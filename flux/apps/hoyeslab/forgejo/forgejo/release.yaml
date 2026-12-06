@@ -58,20 +58,13 @@ spec:
         annotations:
           external-dns.kubernetes.io/hostname: git.hoyes.dev
 
-    ingress:
+    httpRoute:
       enabled: true
-      className: nginx
-      annotations:
-        nginx.ingress.kubernetes.io/proxy-body-size: 1024m
-      hosts:
-        - host: code.hoyes.dev
-          paths:
-            - path: /
-              pathType: Prefix
-      tls:
-        - hosts:
-            - code.hoyes.dev
-          secretName: hoyes-dev-tls
+      parentRefs:
+        - name: lan
+          namespace: envoy-gateway-system
+      hostnames:
+        - code.hoyes.dev
 
     # Bootstrap the admin user from 1Password
     gitea:

@@ -64,15 +64,13 @@ spec:
         # Use our Dragonfly, not the chart's bundled redis
         enabled: false
 
-    ingress:
+    route:
       enabled: true
-      class: nginx
-      annotations:
-        # Allow larger document uploads
-        nginx.ingress.kubernetes.io/proxy-body-size: 1024m
-      host: chat.hoyes.dev
-      tls: true
-      existingSecret: hoyes-dev-tls
+      parentRefs:
+        - name: lan
+          namespace: envoy-gateway-system
+      hostnames:
+        - chat.hoyes.dev
 
     extraEnvVars:
       # Database connection string from the CNPG-managed app secret. The `uri` key
@@ -92,6 +90,9 @@ spec:
             name: openwebui
             key: secret_key
 
+      # The chart only sets this when its ingress is enabled
+      - name: WEBUI_URL
+        value: "https://chat.hoyes.dev"
       - name: CORS_ALLOW_ORIGIN
         value: "https://chat.hoyes.dev"
 
