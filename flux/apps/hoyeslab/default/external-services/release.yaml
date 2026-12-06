@@ -16,10 +16,6 @@ spec:
         namespace: flux-system
   values:
     services:
-      homeassistant-old:
-        ip: 192.168.2.7
-        port: 8123
-        domain: ha-old.hoyes.dev
       homeassistant:
         ip: 192.168.21.10
         port: 8123
@@ -33,7 +29,7 @@ spec:
         port: 13305
         domain: lemonade.hoyes.dev
 
-    ingress:
-      className: nginx
-      tls:
-        secretName: hoyes-dev-tls
+    httpRoute:
+      parentRefs:
+        - name: lan
+          namespace: envoy-gateway-system

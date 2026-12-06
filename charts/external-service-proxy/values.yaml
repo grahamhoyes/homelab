@@ -1,5 +1,14 @@
 nameOverride: ""
 
+# Set parentRefs to expose services with Gateway API HTTPRoutes. When set, no
+# Ingresses are created and the `ingress` values are ignored. TLS is handled by
+# the Gateway.
+httpRoute:
+  parentRefs: []
+  # - name: lan
+  #   namespace: envoy-gateway-system
+
+# Only used if httpRoute.parentRefs is empty
 ingress:
   className: ""
   annotations: {}

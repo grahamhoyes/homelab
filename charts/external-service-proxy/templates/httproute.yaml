@@ -1,0 +1,27 @@
+{{- if .Values.httpRoute.parentRefs }}
+{{- range $name, $service := .Values.services }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ include "external-service-proxy.fullname" $ }}-{{ $name }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "external-service-proxy.labels" $ | nindent 4 }}
+spec:
+  parentRefs:
+    {{- toYaml $.Values.httpRoute.parentRefs | nindent 4 }}
+  hostnames:
+    - {{ $service.domain | quote }}
+  rules:
+    - backendRefs:
+        - name: {{ include "external-service-proxy.fullname" $ }}-{{ $name }}
+          port: 80
+      {{- with $service.path }}
+      matches:
+        - path:
+            type: PathPrefix
+            value: {{ . | quote }}
+      {{- end }}
+{{- end }}
+{{- end }}
