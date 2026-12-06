@@ -1,5 +1,7 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
+  # Some infrastructure is now registered per component under
+  # flux/clusters/hoyeslab/infrastructure/ instead (see #418)
   - cert-manager/
   - longhorn/

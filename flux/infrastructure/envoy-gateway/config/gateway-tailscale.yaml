@@ -1,0 +1,62 @@
+# Tailscale gateway. The Tailscale operator picks up the LoadBalancer service
+# (loadBalancerClass: tailscale) and creates a proxy that advertises it on the
+# tailnet. This lets us use custom DNS records with real TLS certificates
+# instead of MagicDNS names.
+#
+# Everything on this gateway is under *.ts.${CLUSTER_DOMAIN}, which is a
+# wildcard record pointing at the proxy's tailnet IP.
+
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: tailscale
+  namespace: envoy-gateway-system
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService:
+        name: envoy-tailscale
+        type: LoadBalancer
+        loadBalancerClass: tailscale
+        # Traffic arrives from the Tailscale proxy pod via the ClusterIP, so
+        # Local has no benefit here.
+        externalTrafficPolicy: Cluster
+        annotations:
+          tailscale.com/hostname: ${CLUSTER_NAME}-envoy-tailscale
+          # A records pointing at the tailnet IP
+          external-dns.kubernetes.io/hostname: ${CLUSTER_NAME}-envoy-tailscale.${CLUSTER_DOMAIN},*.ts.${CLUSTER_DOMAIN}
+
+---
+
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: tailscale
+  namespace: envoy-gateway-system
+spec:
+  gatewayClassName: envoy
+  infrastructure:
+    parametersRef:
+      group: gateway.envoyproxy.io
+      kind: EnvoyProxy
+      name: tailscale
+  listeners:
+    # Only used by https-redirect.yaml
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: Same
+    - name: https
+      protocol: HTTPS
+      port: 443
+      hostname: "*.ts.${CLUSTER_DOMAIN}"
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: wildcard-ts-tls
+      allowedRoutes:
+        namespaces:
+          from: All

@@ -1,0 +1,101 @@
+# Cloudflare gateway. A Cloudflare Tunnel connects to the ClusterIP service.
+# Anything attached to this gateway is reachable from the public internet, so
+# put a Cloudflare Access policy in front of it where appropriate.
+
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: cloudflare
+  namespace: envoy-gateway-system
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyService:
+        # Referenced by name in the cloudflared config
+        # (infrastructure/controllers/cloudflare/release.yaml)
+        name: envoy-cloudflare
+        type: ClusterIP
+
+---
+
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: cloudflare
+  namespace: envoy-gateway-system
+  labels:
+    # Use external-dns to publish records for this gateway's routes
+    hoyes.dev/external-dns: "true"
+  annotations:
+    # Routes get CNAMEs to this record, which is created during tunnel setup
+    # (see flux/infrastructure/controllers/cloudflare/README.md).
+    #
+    # Routes must also set `external-dns.kubernetes.io/cloudflare-proxied: "true"`
+    # themselves, since external-dns only reads the target annotation from Gateways.
+    external-dns.kubernetes.io/target: ${CLUSTER_NAME}-tunnel.${CLUSTER_DOMAIN}
+spec:
+  gatewayClassName: envoy
+  infrastructure:
+    parametersRef:
+      group: gateway.envoyproxy.io
+      kind: EnvoyProxy
+      name: cloudflare
+  listeners:
+    # Plain HTTP only. TLS terminates at Cloudflare's edge, and the tunnel
+    # encrypts traffic up to cloudflared, which connects here in-cluster.
+    # HTTP -> HTTPS redirects for public hostnames are a Cloudflare edge
+    # setting ("Always Use HTTPS").
+    - name: http
+      protocol: HTTP
+      port: 80
+      hostname: "*.${CLUSTER_DOMAIN}"
+      allowedRoutes:
+        namespaces:
+          from: All
+
+---
+
+# Trust the X-Forwarded-* headers set by cloudflared. Without this, Envoy
+# replaces `X-Forwarded-Proto: https` with `http` (the scheme of the tunnel's
+# connection to Envoy), which may break apps expecting https. It also gives
+# apps the visitor's IP from X-Forwarded-For.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: cloudflare
+  namespace: envoy-gateway-system
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: cloudflare
+  clientIPDetection:
+    xForwardedFor:
+      numTrustedHops: 1
+
+---
+
+# Only cloudflared may connect to this gateway's Envoy pods. Since the
+# ClientTrafficPolicy above trusts the X-Forwarded-* headers it receives, any
+# other pod could otherwise forge them. Health probes from the kubelet are
+# still allowed by Cilium.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cloudflare
+  namespace: envoy-gateway-system
+spec:
+  podSelector:
+    matchLabels:
+      gateway.envoyproxy.io/owning-gateway-name: cloudflare
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: cloudflare
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: cloudflare-tunnel
