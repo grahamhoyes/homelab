@@ -1,0 +1,13 @@
+# Everything the flux-system Kustomization applies for this cluster.
+#
+# Listed explicitly so that Flux doesn't also recurse into infrastructure/,
+# which is applied by its own Kustomization (infrastructure.yaml). Anything not
+# listed here is not applied.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - flux-system/
+  - cluster-vars.yaml
+  - infrastructure.yaml
+  - repositories.yaml
+  - apps.yaml

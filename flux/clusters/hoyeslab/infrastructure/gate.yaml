@@ -1,0 +1,23 @@
+# The `infrastructure` gate. Applies nothing; it's Ready once the core
+# components everything relies on are. Apps depend on this, plus any optional
+# components they need individually, so a failing optional component only
+# blocks the apps that use it.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infrastructure
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./flux/infrastructure/_empty
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  dependsOn:
+    - name: 1password
+    - name: cert-manager-config
+    - name: envoy-gateway-config
+    # TODO(#418): Replace with the core components as they're migrated
+    # (longhorn, tailscale, external-dns, cloudflare)
+    - name: infrastructure-configs
