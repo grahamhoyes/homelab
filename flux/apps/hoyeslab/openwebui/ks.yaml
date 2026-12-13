@@ -11,6 +11,6 @@ spec:
     kind: GitRepository
     name: flux-system
   dependsOn:
-    - name: infrastructure-configs
+    - name: infrastructure
     - name: dragonflydb
     - name: cloudnative-pg

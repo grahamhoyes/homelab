@@ -11,7 +11,8 @@ spec:
     kind: GitRepository
     name: flux-system
   dependsOn:
-    - name: infrastructure-configs
+    # Some apps are applied directly rather than through their own ks.yaml
+    - name: infrastructure
   postBuild:
     substitute:
       quote: '"'       # https://fluxcd.io/flux/components/kustomize/kustomizations/#post-build-substitution-of-numbers-and-booleans
