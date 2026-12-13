@@ -4,6 +4,11 @@ kind: Kustomization
 metadata:
   name: envoy-gateway-crds
   namespace: flux-system
+  annotations:
+    # TODO(#418): Remove after the handoff. This Kustomization moves from
+    # flux-system to infrastructure-components; without this, flux-system
+    # deletes it (and, through prune, everything it applied) in between.
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   interval: 10m
   path: ./flux/infrastructure/envoy-gateway/crds
@@ -21,6 +26,11 @@ kind: Kustomization
 metadata:
   name: envoy-gateway
   namespace: flux-system
+  annotations:
+    # TODO(#418): Remove after the handoff. This Kustomization moves from
+    # flux-system to infrastructure-components; without this, flux-system
+    # deletes it (and, through prune, everything it applied) in between.
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   interval: 10m
   path: ./flux/infrastructure/envoy-gateway/app
@@ -44,6 +54,11 @@ kind: Kustomization
 metadata:
   name: envoy-gateway-config
   namespace: flux-system
+  annotations:
+    # TODO(#418): Remove after the handoff. This Kustomization moves from
+    # flux-system to infrastructure-components; without this, flux-system
+    # deletes it (and, through prune, everything it applied) in between.
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   interval: 10m
   path: ./flux/infrastructure/envoy-gateway/config

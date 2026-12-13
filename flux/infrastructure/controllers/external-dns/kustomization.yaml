@@ -5,3 +5,7 @@ resources:
   - cloudflare-secret.yaml
   - repository.yaml
   - release.yaml
+# TODO(#418): Remove after the handoff to the per-component Kustomization. Stops
+# the old tiered Kustomization from pruning these while they move.
+commonAnnotations:
+  kustomize.toolkit.fluxcd.io/prune: disabled
