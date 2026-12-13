@@ -7,6 +7,10 @@ spec:
   interval: 10m
   path: ./flux/infrastructure/foundation
   prune: true
+  # TODO(#418): This Kustomization is about to be removed. Orphan its resources
+  # rather than deleting them (1password's namespace holds the hand-made Connect
+  # credentials).
+  deletionPolicy: Orphan
   sourceRef:
     kind: GitRepository
     name: flux-system
