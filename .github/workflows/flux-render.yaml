@@ -17,6 +17,11 @@ on:
 permissions:
   contents: read
 
+env:
+  # CI has no 1password, so the homelab-private GitRepository's SSH key is
+  # missing. Skip sources whose credentials aren't available instead of failing.
+  FLATE_ALLOW_MISSING_KINDS: Secret
+
 jobs:
   render:
     runs-on: ubuntu-latest
