@@ -11,6 +11,5 @@ spec:
     kind: GitRepository
     name: flux-system
   dependsOn:
-    # Only depends on infrastructure-controllers because 1password is used
-    # for repository secrets
-    - name: infrastructure-controllers
+    # Repository secrets are OnePasswordItems
+    - name: 1password

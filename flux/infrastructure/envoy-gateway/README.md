@@ -94,3 +94,15 @@ spec:
 ```
 
 Access policies are configured in the Cloudflare Zero Trust dashboard (Access > Applications), for the route's hostname.
+
+## Dependencies
+
+Wired up in [`ks.yaml`](ks.yaml):
+
+- `cert-manager-config`: the Gateway certificates use the `letsencrypt` ClusterIssuer
+
+Not wired up, but needed at runtime:
+
+- tailscale: the `tailscale` Gateway's Service uses `loadBalancerClass: tailscale`
+- cloudflare: the `cloudflare` Gateway is reached through the Cloudflare Tunnel
+- external-dns: publishes the Gateways' DNS records

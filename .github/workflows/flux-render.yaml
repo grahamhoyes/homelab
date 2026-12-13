@@ -1,0 +1,56 @@
+name: flux-render
+
+# Renders every Flux Kustomization and HelmRelease offline (no cluster access)
+# with flate, and shows what a PR changes in the rendered output.
+#
+# `test` catches broken references (missing paths, bad kustomize builds, Helm
+# render errors). `diff` catches the failures that still build fine: a file
+# that silently dropped out of a kustomization.yaml, or a patch that matched
+# nothing.
+
+on:
+  pull_request:
+    paths:
+      - "flux/**"
+      - ".github/workflows/flux-render.yaml"
+
+permissions:
+  contents: read
+
+env:
+  # CI has no 1password, so the homelab-private GitRepository's SSH key is
+  # missing. Skip sources whose credentials aren't available instead of failing.
+  FLATE_ALLOW_MISSING_KINDS: Secret
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        cluster:
+          - hoyeslab
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+        with:
+          # flate diff needs the base branch to compare against
+          fetch-depth: 0
+
+      - name: Set up flate
+        uses: home-operations/flate/action@v0.8.2
+        with:
+          cache: true
+
+      - name: Test
+        run: flate test -p flux/clusters/${{ matrix.cluster }}
+
+      - name: Diff against base
+        if: always()
+        run: |
+          {
+            echo "## Rendered diff: ${{ matrix.cluster }}"
+            echo
+            flate diff -p flux/clusters/${{ matrix.cluster }} \
+              --base origin/${{ github.base_ref }} -o github
+          } >> "$GITHUB_STEP_SUMMARY"

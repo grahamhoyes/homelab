@@ -12,6 +12,10 @@ spec:
   sourceRef:
     kind: GitRepository
     name: flux-system
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: cluster-vars
 
 ---
 
@@ -53,9 +57,8 @@ spec:
     name: flux-system
   dependsOn:
     - name: envoy-gateway
-    # For cert-manager CRDs and the letsencrypt ClusterIssuer
-    # TODO(#418): Switch to cert-manager-config
-    - name: infrastructure-configs
+    # Certificates use the letsencrypt ClusterIssuer
+    - name: cert-manager-config
   postBuild:
     substituteFrom:
       - kind: ConfigMap
