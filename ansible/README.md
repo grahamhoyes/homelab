@@ -103,6 +103,19 @@ This playbook will:
 >
 > You won't be able to use monitors connected to the onboard GPU after Proxmox boots.
 
+### Update Proxmox
+
+```bash
+ansible-playbook update-proxmox.yaml
+```
+
+Rolling update of the Proxmox nodes, one at a time. For each node this playbook will:
+- Check the cluster is quorate, then `apt dist-upgrade`
+- If a reboot is needed, shut down all guests with `stopall` (same as a node shutdown from the UI), wait for them to stop, and reboot
+- Wait for the node to rejoin the cluster, for onboot guests to start, and for the k3s VMs on that node to be reachable before moving on to the next node
+
+Use `--limit pve2` to update a single node, or `-e force_reboot=true` to reboot even if no reboot is needed.
+
 ### Provision VMs
 
 ```bash
