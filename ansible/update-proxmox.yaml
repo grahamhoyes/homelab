@@ -1,0 +1,147 @@
+# Rolling update of the Proxmox cluster, one node at a time.
+#
+# Usage:
+#   ansible-playbook update-proxmox.yaml
+#   ansible-playbook update-proxmox.yaml --limit pve2         # single node
+#   ansible-playbook update-proxmox.yaml -e force_reboot=true # always reboot
+- name: Update Proxmox nodes
+  hosts: proxmox
+  serial: 1
+  # Stop the whole run if any node fails, rather than carrying on to the next
+  # one and potentially taking down a second node
+  any_errors_fatal: true
+  max_fail_percentage: 0
+  gather_facts: true
+
+  vars:
+    force_reboot: false
+    reboot_timeout: 1800
+
+  tasks:
+    - name: Verify running on a Proxmox host
+      ansible.builtin.assert:
+        that: "'pve' in ansible_facts['kernel']"
+        fail_msg: "This playbook must be run on a Proxmox host"
+        quiet: true
+
+    - name: Check cluster is quorate before starting
+      ansible.builtin.command: pvecm status
+      register: pvecm_pre
+      changed_when: false
+      failed_when: pvecm_pre.stdout is not search('Quorate:\\s+Yes')
+
+    - name: Update apt cache and dist-upgrade
+      ansible.builtin.apt:
+        update_cache: true
+        upgrade: dist
+        autoremove: true
+      environment:
+        DEBIAN_FRONTEND: noninteractive
+      register: apt_result
+
+    - name: Show upgrade output
+      ansible.builtin.debug:
+        msg: "{{ apt_result.stdout_lines | default([]) | select('match', '^(Inst|The following|  )') | join('\\n') }}"
+      when: apt_result is changed
+
+    - name: Remove subscription nag (web UI)
+      ansible.builtin.replace:
+        path: /usr/share/javascript/proxmox-widget-toolkit/proxmoxlib.js
+        regexp: "data\\.status\\.toLowerCase\\(\\) !== 'active'"
+        replace: "data.status.toLowerCase() == 'NoMoreNagging'"
+
+    - name: Check for reboot-required flag
+      ansible.builtin.stat:
+        path: /var/run/reboot-required
+      register: reboot_required_file
+
+    - name: Reboot node with clean guest shutdown
+      when: (force_reboot | bool) or reboot_required_file.stat.exists
+      block:
+        # Cancel any running backup, otherwise the backup lock makes that guest's shutdown fail
+        - name: Stop running backups
+          ansible.builtin.command: vzdump -stop
+          changed_when: false
+          failed_when: false
+
+        # Same as Node > Shutdown/Reboot in the UI: guests are shut down in reverse
+        # startup order, respecting each guest's configured shutdown timeout.
+        - name: Shut down all guests
+          ansible.builtin.command: pvenode stopall
+          changed_when: true
+
+        # stopall waits for every shutdown and force-stops on timeout, so any
+        # guest still running here failed to stop (e.g. a lock) and won't stop
+        # by waiting. Fail before rebooting rather than let systemd kill it.
+        # Uses the per-node endpoints, which check guest processes directly;
+        # /cluster/resources is a cache refreshed every 10s and can be stale.
+        - name: Get guest status
+          ansible.builtin.command: pvesh get /nodes/localhost/{{ item }} --output-format json
+          loop: [qemu, lxc]
+          register: guest_status
+          changed_when: false
+
+        - name: Verify all guests are stopped
+          vars:
+            still_running: >-
+              {{
+                guest_status.results
+                | map(attribute='stdout') | map('from_json') | flatten
+                | selectattr('status', 'eq', 'running')
+                | map(attribute='vmid')
+                | list
+              }}
+          ansible.builtin.assert:
+            that: still_running | length == 0
+            fail_msg: "Guests failed to shut down: {{ still_running | join(', ') }}"
+            quiet: true
+
+        - name: Reboot node
+          ansible.builtin.reboot:
+            msg: "Rebooting {{ inventory_hostname }} for Proxmox updates"
+            reboot_timeout: "{{ reboot_timeout }}"
+
+        - name: Show kernel after reboot
+          ansible.builtin.command: uname -r
+          register: new_kernel
+          changed_when: false
+
+        - name: Report new kernel
+          ansible.builtin.debug:
+            msg: "{{ inventory_hostname }} now running {{ new_kernel.stdout }}"
+
+        - name: Wait for node to rejoin a quorate cluster
+          ansible.builtin.command: pvecm status
+          register: pvecm_post
+          changed_when: false
+          until: pvecm_post.stdout is search('Quorate:\\s+Yes')
+          retries: 60
+          delay: 5
+
+        # pve-guests.service is a oneshot that runs startall for onboot guests
+        # and becomes "active" once it's done
+        - name: Wait for onboot guests to finish starting
+          ansible.builtin.command: systemctl is-active pve-guests.service
+          register: pve_guests_state
+          changed_when: false
+          failed_when: pve_guests_state.stdout == 'failed'
+          until: pve_guests_state.stdout == 'active'
+          retries: 120
+          delay: 5
+
+        - name: Wait for k3s VMs on this node to be reachable
+          ansible.builtin.wait_for:
+            host: "{{ hostvars[item].ansible_host }}"
+            port: 22
+            timeout: 600
+          delegate_to: localhost
+          become: false
+          loop: >-
+            {{
+              groups['k3s_cluster'] | default([])
+              | map('extract', hostvars)
+              | selectattr('proxmox_host', 'defined')
+              | selectattr('proxmox_host', 'eq', inventory_hostname)
+              | map(attribute='inventory_hostname')
+              | list
+            }}
