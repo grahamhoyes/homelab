@@ -9,7 +9,7 @@ spec:
   url: oci://docker.io/envoyproxy/gateway-helm
   # Keep in sync with the chart version in ../app/release.yaml
   ref:
-    tag: 1.10.0
+    tag: 1.10.1
   layerSelector:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: extract
