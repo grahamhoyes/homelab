@@ -44,6 +44,12 @@
         msg: "{{ apt_result.stdout_lines | default([]) | select('match', '^(Inst|The following|  )') | join('\\n') }}"
       when: apt_result is changed
 
+    - name: Remove subscription nag (web UI)
+      ansible.builtin.replace:
+        path: /usr/share/javascript/proxmox-widget-toolkit/proxmoxlib.js
+        regexp: "data\\.status\\.toLowerCase\\(\\) !== 'active'"
+        replace: "data.status.toLowerCase() == 'NoMoreNagging'"
+
     - name: Check for reboot-required flag
       ansible.builtin.stat:
         path: /var/run/reboot-required
