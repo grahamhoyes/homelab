@@ -167,10 +167,11 @@ spec:
           resources:
             requests:
               cpu: "500m"
-              memory: "512Mi"
+              memory: "2Gi"
             limits:
               cpu: "2000m"
-              memory: "2Gi"
+              # Loading resume data for many torrents at startup exceeds 2Gi
+              memory: "8Gi"
 
         # Prowlarr is responsible for talking to indexers (on behalf of Radarr and Sonarr).
         # It's in the qbittorrent pod so it can share the VPN connection.
