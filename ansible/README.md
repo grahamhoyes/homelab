@@ -142,6 +142,8 @@ This playbook uses [Techno Tim's k3s-ansible playbook](https://github.com/timoth
 
 This playbook can be run again to upgrade the cluster as needed. The versions for k3s, cilium, kube-vip, and MetalLB are set in [vars/k3s.yaml](vars/k3s.yaml). Using this playbook to do a major Ubuntu upgrade isn't recommended, to do that delete the VMs one at a time and recreate them using the above playbook.
 
+This also runs [hubble-certs.yaml](hubble-certs.yaml), which sets up a CronJob to renew the Hubble TLS certificates every 4 months. It can be run by itself with `ansible-playbook hubble-certs.yaml`.
+
 Note: With the way Techno Tim's k3s-ansible playbook is written, the entire cluster goes briefly offline when running this.
 
 ### Reset VMs

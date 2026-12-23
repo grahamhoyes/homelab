@@ -95,6 +95,9 @@
     - role: techno_tim.k3s_ansible.k3s_server_post
       become: true
 
+- name: Configure Hubble certificate renewal
+  ansible.builtin.import_playbook: hubble-certs.yaml
+
 - name: Storing kubeconfig in the playbook directory
   hosts: k3s_servers[0]
   tasks:
