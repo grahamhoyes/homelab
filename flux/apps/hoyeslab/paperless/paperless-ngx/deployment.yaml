@@ -93,18 +93,25 @@ spec:
             httpGet:
               path: /
               port: http
+              httpHeaders: &probeHeaders
+                # Probes default to the pod IP, which Django rejects with a 400
+                # since it isn't in ALLOWED_HOSTS
+                - name: Host
+                  value: localhost
           livenessProbe:
             periodSeconds: 30
             timeoutSeconds: 10
             httpGet:
               path: /
               port: http
+              httpHeaders: *probeHeaders
           readinessProbe:
             periodSeconds: 10
             timeoutSeconds: 5
             httpGet:
               path: /
               port: http
+              httpHeaders: *probeHeaders
 
           resources:
             requests:
