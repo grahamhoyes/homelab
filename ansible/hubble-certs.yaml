@@ -1,0 +1,37 @@
+# Renew the Hubble TLS certificates automatically.
+#
+# By default, the Cilium chart generates one-year certificates on install and
+# then reuses them on every upgrade, even once they've expired. The cronJob method
+# regenerates them right away, and again every 4 months.
+#
+# The k3s_server_post role has no way to pass extra Helm values. `cilium upgrade`
+# keeps values from the previous release, so this only needs to be applied once
+# and persists when the role upgrades Cilium.
+#
+# Included in k3s.yaml, but can also be run by itself:
+#   ansible-playbook hubble-certs.yaml
+- name: Configure Hubble certificate renewal
+  hosts: k3s_servers[0]
+  gather_facts: false
+  vars_files:
+    - vars/k3s.yaml
+  tasks:
+    - name: Check for the certificate renewal CronJob
+      ansible.builtin.command: k3s kubectl get cronjob hubble-generate-certs --namespace=kube-system --ignore-not-found --output=name
+      register: hubble_certs_cronjob
+      changed_when: false
+      check_mode: false
+      when: cilium_hubble | bool
+
+    - name: Switch Hubble certificates to the cronJob method
+      ansible.builtin.command: >-
+        cilium upgrade
+        --version {{ cilium_tag }}
+        --helm-set hubble.tls.auto.method=cronJob
+        --wait
+      environment:
+        KUBECONFIG: /root/.kube/config
+      changed_when: true
+      when:
+        - cilium_hubble | bool
+        - hubble_certs_cronjob.stdout | length == 0
