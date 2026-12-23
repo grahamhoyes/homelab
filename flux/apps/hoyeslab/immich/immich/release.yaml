@@ -100,7 +100,7 @@ spec:
             main:
               image:
                 repository: ghcr.io/immich-app/immich-server
-                tag: v3.4.2
+                tag: v3.4.3
               resources:
                 requests:
                   cpu: 100m
@@ -115,7 +115,7 @@ spec:
             main:
               image:
                 repository: ghcr.io/immich-app/immich-machine-learning
-                tag: v3.4.2
+                tag: v3.4.3
               env:
                 MACHINE_LEARNING_MODEL_REVISION: v2
               resources:
