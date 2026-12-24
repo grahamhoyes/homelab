@@ -1,0 +1,113 @@
+name: flux-render
+
+# Renders the Flux manifests offline with flate (no cluster access), and
+# comments on the PR with what it changes in the rendered output.
+
+on:
+  pull_request:
+    paths:
+      - "flux/**"
+      - ".github/workflows/flux-render.yaml"
+
+permissions:
+  contents: read
+  pull-requests: write # To comment the diff
+
+concurrency:
+  group: flux-render-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  # CI has no 1password, so no Secrets exist. Skip sources without credentials
+  # instead of failing.
+  FLATE_ALLOW_MISSING_KINDS: Secret
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        cluster:
+          - hoyeslab
+    env:
+      CLUSTER: ${{ matrix.cluster }}
+    steps:
+      - name: Check out code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # The diff needs the base branch
+
+      - name: Set up flate
+        uses: home-operations/flate/action@90cd40f400e6c81eda8aaac2be9766e9181790fc # v0.8.3
+        with:
+          cache: true
+
+      # The setup action sets a base branch, which limits the test to what the PR
+      # changes. Clear it to test everything.
+      - name: Test
+        run: flate test -p "flux/clusters/$CLUSTER" --base=
+
+      - name: Diff
+        id: diff
+        if: ${{ !cancelled() }}
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          flate diff -p "flux/clusters/$CLUSTER" --base "origin/$BASE_REF" \
+            -o github > "$RUNNER_TEMP/flux.diff"
+
+          # Only write diff.md if the diff isn't blank
+          if grep -q '[^[:space:]]' "$RUNNER_TEMP/flux.diff"; then
+            # A long fence, in case the manifests contain ``` themselves
+            echo '``````diff' > "$RUNNER_TEMP/diff.md"
+            cat "$RUNNER_TEMP/flux.diff" >> "$RUNNER_TEMP/diff.md"
+            echo >> "$RUNNER_TEMP/diff.md"
+            echo '``````' >> "$RUNNER_TEMP/diff.md"
+
+            cat "$RUNNER_TEMP/diff.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # Keeps a single comment per cluster up to date, and removes it if the PR
+      # no longer changes anything
+      - name: Comment diff
+        if: ${{ !cancelled() && steps.diff.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          export MARKER="<!-- flux-render: $CLUSTER -->"
+          diff="$RUNNER_TEMP/diff.md"
+          body="$RUNNER_TEMP/comment.md"
+
+          comment_id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith(env.MARKER))) | .id' \
+            | head -n 1)
+
+          if [ ! -f "$diff" ]; then
+            echo "No changes to the rendered manifests"
+            if [ -n "$comment_id" ]; then
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/comments/$comment_id"
+            fi
+            exit 0
+          fi
+
+          printf '%s\n## Rendered diff: `%s`\n\n' "$MARKER" "$CLUSTER" > "$body"
+          lines=$(wc -l < "$diff")
+          if [ "$(wc -c < "$diff")" -gt 60000 ]; then
+            # GitHub's limit is 65536 characters
+            echo "The diff is too long for a comment. See the [workflow run]($RUN_URL)." >> "$body"
+          elif [ "$lines" -gt 100 ]; then
+            printf '<details>\n<summary>Show diff (%s lines)</summary>\n\n' "$lines" >> "$body"
+            cat "$diff" >> "$body"
+            printf '\n</details>\n' >> "$body"
+          else
+            cat "$diff" >> "$body"
+          fi
+
+          if [ -n "$comment_id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment_id" -F body=@"$body" --silent
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@"$body" --silent
+          fi
