@@ -9,7 +9,7 @@ spec:
   chart:
     spec:
       chart: immich
-      version: 0.13.4
+      version: 0.14.0
       reconcileStrategy: ChartVersion
       sourceRef:
         kind: HelmRepository
@@ -100,7 +100,7 @@ spec:
             main:
               image:
                 repository: ghcr.io/immich-app/immich-server
-                tag: v3.4.3
+                tag: v4.0.1
               resources:
                 requests:
                   cpu: 100m
@@ -115,7 +115,7 @@ spec:
             main:
               image:
                 repository: ghcr.io/immich-app/immich-machine-learning
-                tag: v3.4.3
+                tag: v4.0.1
               env:
                 MACHINE_LEARNING_MODEL_REVISION: v2
               resources:
