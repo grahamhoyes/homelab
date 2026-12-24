@@ -9,7 +9,7 @@ metadata:
   namespace: flux-system
 spec:
   interval: 10m
-  path: ./flux/infrastructure/_empty
+  path: ./flux/lib/empty
   prune: true
   sourceRef:
     kind: GitRepository
