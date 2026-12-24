@@ -35,4 +35,8 @@ A cluster runs a component by listing it in `clusters/<cluster>/infrastructure/k
 
 The `infrastructure` Kustomization in `clusters/<cluster>/infrastructure/gate.yaml` is a gate: it applies nothing, and is ready once the core components are. Apps depend on it, and list optional components (like `intel-device-plugins`) individually, so a failing optional component only blocks the apps that use it.
 
+### Moving a Flux Kustomization
+
+When a Flux Kustomization moves to a different parent (for example, from `flux-system` to `infrastructure-components`), or is renamed, the old parent deletes it, and because it prunes, everything it applied goes too. Before the move, merge and reconcile a change that adds the `kustomize.toolkit.fluxcd.io/prune: disabled` annotation to the Kustomization and to the resources it applies, then make the move, then remove the annotation.
+
 Some components are still in the older tiered `infrastructure-controllers` and `infrastructure-configs` Kustomizations ([#418](https://github.com/grahamhoyes/homelab/issues/418)).

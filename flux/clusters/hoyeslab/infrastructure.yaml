@@ -2,6 +2,10 @@
 # runs (listed in infrastructure/kustomization.yaml). Kept separate from
 # flux-system so that a broken component file can't block Flux from managing
 # itself or cluster-vars.
+#
+# WARNING: Don't rename or remove this Kustomization. It prunes, so flux-system
+# would delete it along with every component Kustomization it applied, and
+# those prune in turn: every infrastructure component would be uninstalled.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
