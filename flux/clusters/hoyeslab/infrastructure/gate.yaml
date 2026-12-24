@@ -19,5 +19,6 @@ spec:
     - name: cert-manager-config
     - name: envoy-gateway-config
     # TODO(#418): Replace with the core components as they're migrated
-    # (longhorn, tailscale, external-dns, cloudflare)
+    # (longhorn, tailscale, external-dns). cloudflare is optional, so it
+    # stays out of the gate.
     - name: infrastructure-configs
