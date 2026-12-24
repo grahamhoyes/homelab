@@ -6,7 +6,7 @@ metadata:
   namespace: flux-system
 spec:
   interval: 10m
-  path: ./flux/infrastructure/intel-device-plugins/app
+  path: ./flux/infrastructure/intel-device-plugins
   prune: true
   wait: true
   dependsOn:

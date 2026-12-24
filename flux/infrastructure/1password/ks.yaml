@@ -7,7 +7,7 @@ metadata:
   namespace: flux-system
 spec:
   interval: 10m
-  path: ./flux/infrastructure/1password/app
+  path: ./flux/infrastructure/1password
   prune: true
   # Dependents create OnePasswordItems, so the operator must be running first
   wait: true

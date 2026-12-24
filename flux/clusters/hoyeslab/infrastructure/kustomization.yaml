@@ -1,5 +1,5 @@
-# The infrastructure components this cluster runs. Each entry applies that
-# component's Flux Kustomizations, which carry its own dependencies.
+# The infrastructure components this cluster runs. Each entry is a component's
+# ks.yaml: its Flux Kustomizations, which carry its own dependencies.
 #
 # Components not yet migrated are still in the tiered infrastructure-controllers
 # and infrastructure-configs Kustomizations (see ../infrastructure.yaml, #418).
@@ -9,10 +9,10 @@ resources:
   - gate.yaml
 
   # Core: in the gate
-  - ../../../infrastructure/1password
-  - ../../../infrastructure/cert-manager
-  - ../../../infrastructure/envoy-gateway
+  - ../../../infrastructure/1password/ks.yaml
+  - ../../../infrastructure/cert-manager/ks.yaml
+  - ../../../infrastructure/envoy-gateway/ks.yaml
 
   # Optional: not in the gate. Apps that need these depend on them directly.
-  - ../../../infrastructure/node-feature-discovery
-  - ../../../infrastructure/intel-device-plugins
+  - ../../../infrastructure/node-feature-discovery/ks.yaml
+  - ../../../infrastructure/intel-device-plugins/ks.yaml

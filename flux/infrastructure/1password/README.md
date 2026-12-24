@@ -18,7 +18,7 @@ We can now put these into the cluster:
 
 ```bash
 # Create the namespace. If this cluster is already bootstrapped with configs, this will already exist.
-kubectl apply -f app/namespace.yaml
+kubectl apply -f namespace.yaml
 
 # 1Password vault and item name with the saved token and config file
 CONNECT_ITEM_PATH="op://Infrastructure/1Password Connect Token"

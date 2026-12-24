@@ -1,6 +1,10 @@
-# Applied by a cluster that lists this component (flux/clusters/<cluster>/infrastructure/).
-# Only the Flux Kustomizations in ks.yaml are applied here; they apply the rest.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - ks.yaml
+  - namespace.yaml
+  - repository.yaml
+  - release.yaml
+# TODO(#418): Remove after the handoff to the per-component Kustomization. Stops
+# the old tiered Kustomization from pruning these while they move.
+commonAnnotations:
+  kustomize.toolkit.fluxcd.io/prune: disabled

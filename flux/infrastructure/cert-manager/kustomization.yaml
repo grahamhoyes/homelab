@@ -1,6 +1,0 @@
-# Applied by a cluster that lists this component (flux/clusters/<cluster>/infrastructure/).
-# Only the Flux Kustomizations in ks.yaml are applied here; they apply the rest.
-apiVersion: kustomize.config.k8s.io/v1beta1
-kind: Kustomization
-resources:
-  - ks.yaml

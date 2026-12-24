@@ -6,7 +6,7 @@ metadata:
   namespace: flux-system
 spec:
   interval: 10m
-  path: ./flux/infrastructure/node-feature-discovery/app
+  path: ./flux/infrastructure/node-feature-discovery
   prune: true
   wait: true
   sourceRef:
