@@ -1,0 +1,5 @@
+# Nothing. For Flux Kustomizations that only exist to be depended on, such as
+# each cluster's `infrastructure` gate.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources: []

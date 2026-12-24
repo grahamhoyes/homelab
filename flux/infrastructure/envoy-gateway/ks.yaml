@@ -4,6 +4,11 @@ kind: Kustomization
 metadata:
   name: envoy-gateway-crds
   namespace: flux-system
+  annotations:
+    # TODO(#418): Remove after the handoff. This Kustomization moves from
+    # flux-system to infrastructure-components; without this, flux-system
+    # deletes it (and, through prune, everything it applied) in between.
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   interval: 10m
   path: ./flux/infrastructure/envoy-gateway/crds
@@ -12,6 +17,10 @@ spec:
   sourceRef:
     kind: GitRepository
     name: flux-system
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: cluster-vars
 
 ---
 
@@ -21,6 +30,11 @@ kind: Kustomization
 metadata:
   name: envoy-gateway
   namespace: flux-system
+  annotations:
+    # TODO(#418): Remove after the handoff. This Kustomization moves from
+    # flux-system to infrastructure-components; without this, flux-system
+    # deletes it (and, through prune, everything it applied) in between.
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   interval: 10m
   path: ./flux/infrastructure/envoy-gateway/app
@@ -44,6 +58,11 @@ kind: Kustomization
 metadata:
   name: envoy-gateway-config
   namespace: flux-system
+  annotations:
+    # TODO(#418): Remove after the handoff. This Kustomization moves from
+    # flux-system to infrastructure-components; without this, flux-system
+    # deletes it (and, through prune, everything it applied) in between.
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   interval: 10m
   path: ./flux/infrastructure/envoy-gateway/config
@@ -53,9 +72,8 @@ spec:
     name: flux-system
   dependsOn:
     - name: envoy-gateway
-    # For cert-manager CRDs and the letsencrypt ClusterIssuer
-    # TODO(#418): Switch to cert-manager-config
-    - name: infrastructure-configs
+    # Certificates use the letsencrypt ClusterIssuer
+    - name: cert-manager-config
   postBuild:
     substituteFrom:
       - kind: ConfigMap

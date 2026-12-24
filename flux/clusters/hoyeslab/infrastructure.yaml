@@ -1,18 +1,28 @@
+# Applies the Flux Kustomizations of each infrastructure component this cluster
+# runs (listed in infrastructure/kustomization.yaml). Kept separate from
+# flux-system so that a broken component file can't block Flux from managing
+# itself or cluster-vars.
+#
+# WARNING: Don't rename or remove this Kustomization. It prunes, so flux-system
+# would delete it along with every component Kustomization it applied, and
+# those prune in turn: every infrastructure component would be uninstalled.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: infrastructure-foundation
+  name: infrastructure-components
   namespace: flux-system
 spec:
   interval: 10m
-  path: ./flux/infrastructure/foundation
+  path: ./flux/clusters/hoyeslab/infrastructure
   prune: true
   sourceRef:
     kind: GitRepository
     name: flux-system
-  dependsOn:
-    - name: flux-system
+
 ---
+
+# TODO(#418): The tiered Kustomizations below hold the components not migrated
+# yet. Remove them once they're empty.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
@@ -26,10 +36,12 @@ spec:
     kind: GitRepository
     name: flux-system
   dependsOn:
-    - name: infrastructure-foundation
+    # tailscale, external-dns and cloudflare create OnePasswordItems
+    - name: 1password
   postBuild:
-    substitute:
-      CLUSTER_NAME: "hoyeslab"
+    substituteFrom:
+      - kind: ConfigMap
+        name: cluster-vars
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
