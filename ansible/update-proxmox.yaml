@@ -4,6 +4,7 @@
 #   ansible-playbook update-proxmox.yaml
 #   ansible-playbook update-proxmox.yaml --limit pve2         # single node
 #   ansible-playbook update-proxmox.yaml -e force_reboot=true # always reboot
+#   ansible-playbook update-proxmox.yaml -e k3s_health_checks=false # skip k3s/Longhorn checks
 - name: Update Proxmox nodes
   hosts: proxmox
   serial: 1
@@ -16,6 +17,12 @@
   vars:
     force_reboot: false
     reboot_timeout: 1800
+    # Wait for k3s and Longhorn to be healthy before and after each reboot
+    k3s_health_checks: true
+    k3s_ready_timeout: 600
+    # Longhorn waits up to 10 minutes before replacing a missing replica, and then
+    # has to rebuild it
+    longhorn_healthy_timeout: 3600
 
   tasks:
     - name: Verify running on a Proxmox host
@@ -58,6 +65,11 @@
     - name: Reboot node with clean guest shutdown
       when: (force_reboot | bool) or reboot_required_file.stat.exists
       block:
+        # Covers problems from before this run, e.g. re-running after a failure
+        - name: Check k3s and Longhorn are healthy before rebooting
+          ansible.builtin.include_tasks: tasks/wait-for-k3s-healthy.yaml
+          when: k3s_health_checks | bool
+
         # Cancel any running backup, otherwise the backup lock makes that guest's shutdown fail
         - name: Stop running backups
           ansible.builtin.command: vzdump -stop
@@ -145,3 +157,9 @@
               | map(attribute='inventory_hostname')
               | list
             }}
+
+        # SSH comes up well before workloads recover. Without this, the next node
+        # can go down while volumes are still degraded.
+        - name: Wait for k3s and Longhorn to recover
+          ansible.builtin.include_tasks: tasks/wait-for-k3s-healthy.yaml
+          when: k3s_health_checks | bool

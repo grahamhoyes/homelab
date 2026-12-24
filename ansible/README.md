@@ -111,10 +111,11 @@ ansible-playbook update-proxmox.yaml
 
 Rolling update of the Proxmox nodes, one at a time. For each node this playbook will:
 - Check the cluster is quorate, then `apt dist-upgrade`
-- If a reboot is needed, shut down all guests with `stopall` (same as a node shutdown from the UI), wait for them to stop, and reboot
-- Wait for the node to rejoin the cluster, for onboot guests to start, and for the k3s VMs on that node to be reachable before moving on to the next node
+- If a reboot is needed, wait for all k3s nodes to be Ready and all Longhorn volumes to be healthy, then shut down all guests with `stopall` (same as a node shutdown from the UI), wait for them to stop, and reboot
+- Wait for the node to rejoin the cluster, for onboot guests to start, and for the k3s VMs on that node to be reachable
+- Wait for all k3s nodes to be Ready and all Longhorn volumes to be healthy again before moving on to the next node. Rebuilding replicas can take a while, so this waits up to an hour
 
-Use `--limit pve2` to update a single node, or `-e force_reboot=true` to reboot even if no reboot is needed.
+Use `--limit pve2` to update a single node, or `-e force_reboot=true` to reboot even if no reboot is needed. Use `-e k3s_health_checks=false` to skip the k3s and Longhorn checks, such as when a node is down for an extended period.
 
 ### Provision VMs
 
