@@ -1,0 +1,44 @@
+# cert-manager controller and CRDs
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cert-manager
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./flux/infrastructure/cert-manager/app
+  prune: true
+  wait: true
+  # Uninstalling would delete the CRDs, and every Certificate with them
+  deletionPolicy: Orphan
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: cluster-vars
+
+---
+
+# The letsencrypt ClusterIssuer and its Cloudflare API token
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: cert-manager-config
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./flux/infrastructure/cert-manager/config
+  prune: true
+  dependsOn:
+    - name: cert-manager
+    # OnePasswordItem for the Cloudflare API token
+    - name: 1password
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: cluster-vars

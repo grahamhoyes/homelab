@@ -17,7 +17,7 @@ The way this is setup assumes you have a few things already available in your cl
 - [Longhorn](https://longhorn.io/) for distributed storage and backups ([my deployment](/flux/infrastructure/controllers/longhorn/)). This is not strictly required, and is easily removed with minimal impact other than losing backups.
 - [MetalLB](https://metallb.io/) for services of type `LoadBalancer`. You can use another load balancer provider as long as they have a way to create UDP and TCP services for the same port on the same IP address.
     - kube-vip [seems to support this](https://kube-vip.io/docs/usage/kubernetes-services/#multiple-services-on-the-same-ip) without the need for any special annotations like MetalLB needs
-- Some way of getting secrets into the cluster. I use the [1password Operator](https://developer.1password.com/docs/k8s/operator/) ([my deployment](/flux/infrastructure/foundation/1password/)), but [External Secrets Operator](https://external-secrets.io/latest/) or just creating Secrets manually would work just as well.
+- Some way of getting secrets into the cluster. I use the [1password Operator](https://developer.1password.com/docs/k8s/operator/) ([my deployment](/flux/infrastructure/1password/)), but [External Secrets Operator](https://external-secrets.io/latest/) or just creating Secrets manually would work just as well.
 
 
 ## The Setup
