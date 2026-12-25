@@ -3,3 +3,6 @@ kind: Kustomization
 resources:
   - cloudflare-secret.yaml
   - clusterissuer.yaml
+# TODO(#418): Remove after migration
+commonAnnotations:
+  kustomize.toolkit.fluxcd.io/prune: disabled

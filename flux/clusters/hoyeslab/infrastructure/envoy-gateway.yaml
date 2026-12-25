@@ -4,6 +4,9 @@ kind: Kustomization
 metadata:
   name: envoy-gateway-crds
   namespace: flux-system
+  annotations:
+    # TODO(#418): Remove after migration
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   interval: 10m
   path: ./flux/infrastructure/envoy-gateway/crds
@@ -21,6 +24,9 @@ kind: Kustomization
 metadata:
   name: envoy-gateway
   namespace: flux-system
+  annotations:
+    # TODO(#418): Remove after migration
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   interval: 10m
   path: ./flux/infrastructure/envoy-gateway/app
@@ -44,6 +50,9 @@ kind: Kustomization
 metadata:
   name: envoy-gateway-config
   namespace: flux-system
+  annotations:
+    # TODO(#418): Remove after migration
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   interval: 10m
   path: ./flux/infrastructure/envoy-gateway/config

@@ -4,3 +4,6 @@ resources:
   - namespace.yaml
   - repository.yaml
   - release.yaml
+# TODO(#418): Remove after migration
+commonAnnotations:
+  kustomize.toolkit.fluxcd.io/prune: disabled

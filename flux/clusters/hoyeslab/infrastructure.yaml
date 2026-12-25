@@ -7,6 +7,8 @@ spec:
   interval: 10m
   path: ./flux/infrastructure/foundation
   prune: true
+  # TODO(#418): Remove after migration
+  deletionPolicy: Orphan
   sourceRef:
     kind: GitRepository
     name: flux-system
