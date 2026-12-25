@@ -1,0 +1,9 @@
+# Listed explicitly so that flux-system doesn't recurse into infrastructure/
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - flux-system/
+  - cluster-vars.yaml
+  - infrastructure.yaml
+  - repositories.yaml
+  - apps.yaml

@@ -1,0 +1,19 @@
+# Applies nothing. Ready once the core components are, so apps can depend on it.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infrastructure
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./flux/lib/empty
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  dependsOn:
+    - name: 1password
+    - name: cert-manager-config
+    - name: envoy-gateway-config
+    # TODO(#418): Replace with longhorn, tailscale and external-dns
+    - name: infrastructure-configs

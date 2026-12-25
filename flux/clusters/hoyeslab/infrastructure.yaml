@@ -1,20 +1,23 @@
+# Applies each component's ks.yaml. Separate from flux-system so that a broken
+# component can't block Flux itself.
+#
+# WARNING: Renaming or removing this uninstalls every component.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
-  name: infrastructure-foundation
+  name: infrastructure-components
   namespace: flux-system
 spec:
   interval: 10m
-  path: ./flux/infrastructure/foundation
+  path: ./flux/clusters/hoyeslab/infrastructure
   prune: true
-  # TODO(#418): Remove after migration
-  deletionPolicy: Orphan
   sourceRef:
     kind: GitRepository
     name: flux-system
-  dependsOn:
-    - name: flux-system
+
 ---
+
+# TODO(#418): Remove the Kustomizations below once everything is migrated
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
@@ -28,10 +31,12 @@ spec:
     kind: GitRepository
     name: flux-system
   dependsOn:
-    - name: infrastructure-foundation
+    # For OnePasswordItems
+    - name: 1password
   postBuild:
-    substitute:
-      CLUSTER_NAME: "hoyeslab"
+    substituteFrom:
+      - kind: ConfigMap
+        name: cluster-vars
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
