@@ -4,4 +4,4 @@ Flux isn't limited to pulling from just one repository. Here I have `GitReposito
 
 The main use case is for my `homelab-private` repository, which is structured identically to this one and has some private / experimental deployments.
 
-Repositories are configured here as a separate Kustomization rather than directly in `flux/clusters/<cluster>` only because they depend on 1Password being provisioned from the `infrastructure-controllers` Kustomization to provide repository access secrets.
+Repositories are configured here as a separate Kustomization rather than directly in `flux/clusters/<cluster>` only because they depend on 1Password being provisioned by the `1password` Kustomization to provide repository access secrets.

@@ -28,7 +28,7 @@ Per the [Intel QSV Wikipedia page](https://en.wikipedia.org/wiki/Intel_Quick_Syn
 
 The nodes have a `gpu.hoyes.dev/type` label according to which iGPU they have (defined in the [ansible inventory](/ansible/inventory/inventory.yaml)).
 
-My cluster also runs the [Intel Device Plugins for Kubernetes](https://github.com/intel/intel-device-plugins-for-kubernetes), which provides additional labels and resource classes for pods (see [controllers/intel-device-plugins](/flux/infrastructure/controllers/intel-device-plugins/) and [controllers/node-feature-discovery](/flux/infrastructure/controllers/node-feature-discovery/)). The node labels applied only indicate whether there is a GPU and its PCIe address, it doesn't support labelling GPU type for non-enterprise GPUs.
+My cluster also runs the [Intel Device Plugins for Kubernetes](https://github.com/intel/intel-device-plugins-for-kubernetes), which provides additional labels and resource classes for pods (see [intel-device-plugins](/flux/infrastructure/intel-device-plugins/) and [node-feature-discovery](/flux/infrastructure/node-feature-discovery/)). The node labels applied only indicate whether there is a GPU and its PCIe address, it doesn't support labelling GPU type for non-enterprise GPUs.
 
 
 The two of these are used in a node affinity to constrain the deployment:
@@ -97,7 +97,7 @@ affinity:
 
 Jellyfin supports hardware GPU acceleration. As above, all of my nodes have Intel iGPUs that can be used, though I only run on the newest one at the moment.
 
-The jellyfin deployment leverages the [Intel Device Plugins](/flux/infrastructure/controllers/intel-device-plugins/) to get access to GPUs inside the pod(s) without needing to manually mount `/dev/dri` render devices. In my current configuration, multiple deployments can share a GPU if needed.
+The jellyfin deployment leverages the [Intel Device Plugins](/flux/infrastructure/intel-device-plugins/) to get access to GPUs inside the pod(s) without needing to manually mount `/dev/dri` render devices. In my current configuration, multiple deployments can share a GPU if needed.
 
 In the deployment, set the following resource reuqests on the container(s) that need access to a render device. You should also specify a node selector:
 

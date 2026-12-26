@@ -11,9 +11,6 @@ spec:
     kind: GitRepository
     name: flux-system
   dependsOn:
-    - name: infrastructure-configs
-  postBuild:
-    substitute:
-      quote: '"'       # https://fluxcd.io/flux/components/kustomize/kustomizations/#post-build-substitution-of-numbers-and-booleans
-      NFS_UID: "1029"  # service-access user on Graham-DS920 NFS server
-      NFS_GID: "100"   # users group on Graham-DS920 NFS server
+    # TODO: Remove once actual-budget and external-services are migrated to
+    #  their own Kustomizations
+    - name: infrastructure

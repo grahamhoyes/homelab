@@ -11,4 +11,6 @@ spec:
     kind: GitRepository
     name: flux-system
   dependsOn:
-    - name: infrastructure-configs
+    - name: infrastructure
+    # Requests gpu.intel.com/i915
+    - name: intel-device-plugins

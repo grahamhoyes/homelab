@@ -94,3 +94,11 @@ spec:
 ```
 
 Access policies are configured in the Cloudflare Zero Trust dashboard (Access > Applications), for the route's hostname.
+
+## Dependencies
+
+These are only needed at runtime, so they aren't in [`ks.yaml`](ks.yaml). The Gateways can start before them.
+
+- tailscale: load balancer for the `tailscale` Gateway
+- cloudflare: tunnel to the `cloudflare` Gateway
+- external-dns: DNS records for all Gateways

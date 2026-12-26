@@ -1,0 +1,14 @@
+# The infrastructure components this cluster runs
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - gate.yaml
+
+  # Core (in gate.yaml)
+  - ../../../infrastructure/1password/ks.yaml
+  - ../../../infrastructure/cert-manager/ks.yaml
+  - ../../../infrastructure/envoy-gateway/ks.yaml
+
+  # Optional. Apps that need these depend on them directly.
+  - ../../../infrastructure/node-feature-discovery/ks.yaml
+  - ../../../infrastructure/intel-device-plugins/ks.yaml
