@@ -10,7 +10,3 @@ spec:
   sourceRef:
     kind: GitRepository
     name: flux-system
-  dependsOn:
-    # TODO: Remove once actual-budget and external-services are migrated to
-    #  their own Kustomizations
-    - name: infrastructure
