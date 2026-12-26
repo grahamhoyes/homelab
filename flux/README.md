@@ -1,6 +1,6 @@
 # Deployment with Flux
 
-I use [Flux](https://fluxcd.io/) to manage deploying almost everything to the k3s cluster cleated with the [Ansible playbooks](../ansible/). The exception is cilium, kube-vip, and MetalLB, which are installed by the playbook as part of the cluster creation process.
+I use [Flux](https://fluxcd.io/) to manage deploying almost everything to the k3s cluster created with the [Ansible playbooks](../ansible/). The exception is cilium, kube-vip, and MetalLB, which are installed by the playbook as part of the cluster creation process.
 
 ## Bootstrapping
 
@@ -23,19 +23,29 @@ flux bootstrap github \
 
 After bootstrapping, a secret for 1Password must also be added to the cluster. Follow the readme in [infrastructure/1password/](infrastructure/1password/).
 
-## Infrastructure Layout
+## Clusters
 
-[`infrastructure/`](infrastructure/) is a catalogue of components. Each has a `ks.yaml` with its Flux Kustomizations, including the dependencies it can't be applied without. Dependencies that only matter at runtime are documented in its README instead.
+[`clusters/`](clusters/) has a folder for each cluster, bootstrapped with Flux (above). Those folders are the root flux `Kustomization` for the cluster.
 
-- A component with one Flux Kustomization keeps its manifests next to `ks.yaml`. Its `kustomization.yaml` must not list `ks.yaml`, or it would apply itself.
-- A component that needs several splits its manifests into `crds/`, `app/` and `config/`.
+Each cluster typically has the following resources:
+- An infrastructure Kustomize (not Flux) Kustomization that lists the `ks.yaml`s of the cluster's infrastructure (see [below](#infrastructure)).
+  - An [`infrastructure` gate Kustomization](clusters/hoyeslab/infrastructure/gate.yaml) becomes ready once core infrastructure is ready, which apps can depend on for simplicity.
+- `cluster-vars` ConfigMap which contains cluster-specific values, like the domain. Infrastructure components that need value substitution use `postBuild.substiteFrom` in their `ks.yaml`.
+- An `apps` Kustomization, pointing at `flux/apps/<cluster>` for all user-facing (non-infrastructure) applications that cluster runs.
 
-A cluster runs a component by listing its `ks.yaml` in `clusters/<cluster>/infrastructure/kustomization.yaml`. Cluster-specific values come from the cluster's `cluster-vars` ConfigMap.
+## Infrastructure
 
-Apps depend on the `infrastructure` Kustomization, which is ready once the cluster's core components are. Apps that need an optional component (like `intel-device-plugins`) also depend on it directly.
+[`infrastructure/`](infrastructure/) has the components that apps rely on, like gateways, certificates, storage, etc. Each component has a `ks.yaml` with its Flux Kustomizations, which may depend on other components for installation. Dependencies that only matter at runtime are documented in the component's README.
 
-Some components are still in the older `infrastructure-controllers` and `infrastructure-configs` Kustomizations ([#418](https://github.com/grahamhoyes/homelab/issues/418)).
+Components are structured as follows:
 
-### Moving or Renaming a Flux Kustomization
+- A component with one Flux Kustomization (for example, [1Password](infrastructure/1password/)) has its manifests next to `ks.yaml`.
+- A component that needs multiple Flux Kustomizations (for example, [Envoy Gateway](infrastructure/envoy-gateway/)) has a folder for each one. This is to separate CRDs, a controller, and its configs into `crds/`, `app/`, and `config/` kustomizations that can depend on each other in turn.
 
-The old parent prunes it, along with everything it applied. To avoid that, first add the `kustomize.toolkit.fluxcd.io/prune: disabled` annotation to it and let that reconcile. Remove the annotation after the move.
+Each cluster has an [`infrastructure` gate Kustomization](clusters/hoyeslab/infrastructure/gate.yaml) which is ready once the cluster's core infrastructure is ready. Most apps can depend on that Kustomization for simplicity rather than listing everything.  Apps that rely on less common infrastructure (eg [intel-device-plugins](./infrastructure/intel-device-plugins)) must specify those as dependencies directly.
+
+## Apps
+
+[`apps/`](apps/) has everything else I run, in a folder for each cluster, then grouped by namespace. Most apps have their own `ks.yaml`, similar to infrastructure components.
+
+Apps depend on the `infrastructure` Kustomization, which is ready once the cluster's core components are. Apps that need an optional component (like Jellyfin, which needs `intel-device-plugins`) also depend on it directly.

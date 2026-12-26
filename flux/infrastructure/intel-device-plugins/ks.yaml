@@ -10,12 +10,8 @@ spec:
   prune: true
   wait: true
   dependsOn:
-    # The GPU plugin chart creates a NodeFeatureRule (nodeFeatureRule: true)
+    # The GPU plugin chart creates a NodeFeatureRule
     - name: node-feature-discovery
   sourceRef:
     kind: GitRepository
     name: flux-system
-  postBuild:
-    substituteFrom:
-      - kind: ConfigMap
-        name: cluster-vars
