@@ -30,7 +30,7 @@ I've done something similar in other locations using [Nginx Proxy Manager](https
 
 Now that I have a bunch of services here in Kubernetes, I route `*.hoyes.dev` to the Load Balancer IP of the `lan` [Envoy Gateway](/flux/infrastructure/envoy-gateway/README.md). That saves me from having to deal with External DNS (which violates requirement #2), and I get greater redundancy by way of the cluster vs doing it only on my NAS.
 
-Note: Obviously configuring these records here violates the constrant of not leaking the names of all services I run. The ones in this repo I don't care about, and the rest are configured via a separate private repository (added to flux [here](/flux/repositories/homelab-private.yaml)).
+Note: Obviously configuring these records here violates the constrant of not leaking the names of all services I run. The ones in this repo I don't care about, and the rest are configured via a separate private repository (added to flux [here](/flux/clusters/hoyeslab/homelab-private/)).
 
 ## Configuring Routes
 

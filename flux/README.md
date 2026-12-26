@@ -32,6 +32,7 @@ Each cluster typically has the following resources:
   - An [`infrastructure` gate Kustomization](clusters/hoyeslab/infrastructure/gate.yaml) becomes ready once core infrastructure is ready, which apps can depend on for simplicity.
 - `cluster-vars` ConfigMap which contains cluster-specific values, like the domain. Infrastructure components that need value substitution use `postBuild.substiteFrom` in their `ks.yaml`.
 - An `apps` Kustomization, pointing at `flux/apps/<cluster>` for all user-facing (non-infrastructure) applications that cluster runs.
+- Optionally, other repositories to deploy from. `hoyeslab` uses [`homelab-private`](clusters/hoyeslab/homelab-private/), which is structured similarly to this repo and has some private / experimental deployments.
 
 ## Infrastructure
 
