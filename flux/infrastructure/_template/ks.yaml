@@ -1,0 +1,21 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: COMPONENT
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./flux/infrastructure/COMPONENT
+  prune: true
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  # Remove if there are no dependencies
+  dependsOn:
+    - name: DEPENDENCY
+  # Remove if the manifests don't use any cluster-vars
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: cluster-vars

@@ -7,12 +7,10 @@ spec:
   releaseName: RELNAME
   interval: 10m
   chart:
+    # If the chart isn't in an OCI registry, use a HelmRepository instead (see longhorn)
+    kind: OCIRepository
     spec:
-      chart: RELNAME
-      version: x.y.z
-      reconcileStrategy: ChartVersion
-      sourceRef:
-        kind: HelmRepository
-        name: REPONAME
-        namespace: flux-system
+      url: oci://foo.bar/charts/CHART
+      ref:
+        tag: x.y.z
   values: {}

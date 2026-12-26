@@ -11,7 +11,7 @@ This setup requires a few things available in the cluster:
 - [external-dns](/flux/infrastructure/controllers/external-dns/) configured to watch Services. This is what auto-creates the `git.hoyes.dev` A record from a Service annotation.
 - [Envoy Gateway](/flux/infrastructure/envoy-gateway/README.md).
 - An NFS server with an SSD-backed share (see below).
-- [1Password Operator](/flux/infrastructure/foundation/1password/) (or any way of getting an admin user secret into the cluster).
+- [1Password Operator](/flux/infrastructure/1password/) (or any way of getting an admin user secret into the cluster).
 
 ## The Setup
 
