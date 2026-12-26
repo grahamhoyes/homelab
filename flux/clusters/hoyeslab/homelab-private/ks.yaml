@@ -1,13 +1,4 @@
 # homelab-private repo that is structured very similarly to this one
----
-apiVersion: onepassword.com/v1
-kind: OnePasswordItem
-metadata:
-  name: homelab-private-key
-  namespace: flux-system
-spec:
-  itemPath: "vaults/Infrastructure/items/homelab-private SSH Key"
----
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: GitRepository
 metadata:
@@ -20,16 +11,39 @@ spec:
   secretRef:
     name: homelab-private-key
   url: ssh://git@github.com/grahamhoyes/homelab-private
+
 ---
+
+# SSH key for the repo
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: homelab-private-key
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./flux/clusters/hoyeslab/homelab-private/key
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  dependsOn:
+    - name: 1password
+
+---
+
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
   name: homelab-private
   namespace: flux-system
 spec:
-  interval: 10m0s
+  interval: 10m
   path: ./flux/clusters/hoyeslab
   prune: true
   sourceRef:
     kind: GitRepository
     name: homelab-private
+  dependsOn:
+    - name: homelab-private-key
+    - name: infrastructure
