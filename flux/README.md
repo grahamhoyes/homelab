@@ -47,6 +47,6 @@ Each cluster has an [`infrastructure` gate Kustomization](clusters/hoyeslab/infr
 
 ## Apps
 
-[`apps/`](apps/) has everything else I run, in a folder for each cluster, then grouped by namespace. Most apps have their own `ks.yaml`, similar to infrastructure components.
+[`apps/`](apps/) has everything else I run, in a folder for each cluster, then grouped by namespace. Each app has its own `ks.yaml`, similar to infrastructure components.
 
 Apps depend on the `infrastructure` Kustomization, which is ready once the cluster's core components are. Apps that need an optional component (like Jellyfin, which needs `intel-device-plugins`) also depend on it directly.
