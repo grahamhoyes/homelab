@@ -8,8 +8,6 @@ spec:
   path: ./flux/infrastructure/1password
   prune: true
   wait: true
-  # The namespace holds manually created credentials (see README.md)
-  deletionPolicy: Orphan
   sourceRef:
     kind: GitRepository
     name: flux-system

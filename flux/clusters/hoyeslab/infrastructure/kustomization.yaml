@@ -9,6 +9,7 @@ resources:
   - ../../../infrastructure/cert-manager/ks.yaml
   - ../../../infrastructure/envoy-gateway/ks.yaml
   - ../../../infrastructure/external-dns/ks.yaml
+  - ../../../infrastructure/longhorn/ks.yaml
   - ../../../infrastructure/tailscale/ks.yaml
 
   # Optional. Apps that need these depend on them directly.

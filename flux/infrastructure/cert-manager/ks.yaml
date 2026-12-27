@@ -9,8 +9,6 @@ spec:
   path: ./flux/infrastructure/cert-manager/app
   prune: true
   wait: true
-  # Uninstalling would delete the CRDs, and every Certificate with them
-  deletionPolicy: Orphan
   sourceRef:
     kind: GitRepository
     name: flux-system
