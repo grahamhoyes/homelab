@@ -18,7 +18,6 @@ spec:
   values:
     policy: sync
     sources:
-      - ingress
       - service
       - gateway-httproute
     txtOwnerId: ${CLUSTER_NAME}
@@ -28,12 +27,8 @@ spec:
 
     extraArgs:
       - --cloudflare-dns-records-per-page=1000
-      # The regular nginx class uses a wildcard DNS record, so isn't managed by external-dns
-      - --ingress-class=nginx-cloudflare
-      - --ingress-class=nginx-tailscale
-      # Same idea for Envoy Gateway: only publish HTTPRoutes attached to
-      # Gateways that opt in (cloudflare). The LAN and tailscale gateways
-      # use wildcard records instead.
+      # Only publish HTTPRoutes attached to Gateways that opt in (cloudflare).
+      # The LAN and tailscale gateways use wildcard records instead.
       - --gateway-label-filter=hoyes.dev/external-dns=true
 
     env:
