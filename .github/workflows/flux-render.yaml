@@ -48,6 +48,20 @@ jobs:
       - name: Test
         run: flate test -p "flux/clusters/$CLUSTER" --base=
 
+      # A ${CLUSTER_*} left in the output means a Kustomization is missing postBuild
+      - name: Check cluster variables
+        if: ${{ !cancelled() }}
+        run: |
+          render="$RUNNER_TEMP/render.yaml"
+          flate build -p "flux/clusters/$CLUSTER" --base= > "$render"
+          test -s "$render"
+
+          if grep -qF '${CLUSTER_' "$render"; then
+            # Print each object that has one
+            awk -v RS='\n---\n' 'index($0, "${CLUSTER_") { print "---\n" $0 }' "$render"
+            exit 1
+          fi
+
       - name: Diff
         id: diff
         if: ${{ !cancelled() }}
