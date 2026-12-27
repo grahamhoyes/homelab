@@ -1,0 +1,34 @@
+# Longhorn and its CRDs
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: longhorn
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./flux/infrastructure/longhorn/app
+  prune: true
+  wait: true
+  # Uninstalling could delete every volume
+  deletionPolicy: Orphan
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+
+---
+
+# Backup and snapshot jobs, and the longhorn-local StorageClass
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: longhorn-config
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./flux/infrastructure/longhorn/config
+  prune: true
+  dependsOn:
+    - name: longhorn
+  sourceRef:
+    kind: GitRepository
+    name: flux-system

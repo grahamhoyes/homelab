@@ -6,7 +6,7 @@ Each k3s agent (worker) node VM has a dedicated 200GB virtual disk (`/dev/vdb`) 
 
 - Provisioned by the [Ansible playbooks](/ansible/tasks/create-vm.yaml) (disk size configured in [`k3s_agents.yaml`](/ansible/inventory/group_vars/k3s_agents.yaml))
 - Formatted as XFS and mounted at `/mnt/longhorn-storage/` by [`k3s.yaml`](/ansible/k3s.yaml)
-- Configured as Longhorn's data path in the [Helm release](../controllers/longhorn/release.yaml)
+- Configured as Longhorn's data path in the [Helm release](app/release.yaml)
 
 Both virtual disks reside on the host's NVMe SSD via Proxmox `local-lvm`. Control plane nodes do not run Longhorn storage.
 
@@ -19,7 +19,7 @@ Both virtual disks reside on the host's NVMe SSD via Proxmox `local-lvm`. Contro
 - Best-effort data locality
 - Used by all application PVCs (media stack, paperless-ngx, pihole, etc.)
 
-### [`longhorn-local`](local-storageclass.yaml)
+### [`longhorn-local`](config/local-storageclass.yaml)
 
 - 1 replica, strict-local data locality
 - Used exclusively by CloudNative-PG database clusters
@@ -27,19 +27,19 @@ Both virtual disks reside on the host's NVMe SSD via Proxmox `local-lvm`. Contro
 
 ## Backups & Snapshots
 
-### Longhorn Snapshots ([`snapshot-job.yaml`](snapshot-job.yaml))
+### Longhorn Snapshots ([`snapshot-job.yaml`](config/snapshot-job.yaml))
 
 - **Schedule:** Daily at midnight
 - **Retention:** 21 snapshots (~3 weeks)
 - Local to the Longhorn volume - fast rollback but no protection against disk/node loss
 
-### Longhorn Backups ([`backup-job.yaml`](backup-job.yaml))
+### Longhorn Backups ([`backup-job.yaml`](config/backup-job.yaml))
 
 - **Schedule:** Weekly (Sunday at midnight)
 - **Retention:** 18 backups (~4 months)
 - **Target:** `nfs://ds920.hoyes.dev:/volume1/app-backups/longhorn`
 - Full volume backups stored on my Synology DS920 NAS
-- Note: the NFS share must have "Allow connections from non-privileged ports" enabled (see comment in [`release.yaml`](../../controllers/longhorn/release.yaml))
+- Note: the NFS share must have "Allow connections from non-privileged ports" enabled (see comment in [`release.yaml`](app/release.yaml))
 
 ### Restoring a Longhorn Backup
 
