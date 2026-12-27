@@ -1,0 +1,22 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: external-dns
+  namespace: flux-system
+spec:
+  interval: 10m
+  path: ./flux/infrastructure/external-dns
+  prune: true
+  wait: true
+  dependsOn:
+    # OnePasswordItem for the Cloudflare API token
+    - name: 1password
+    # Gateway API CRDs, for the gateway-httproute source
+    - name: envoy-gateway-crds
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: cluster-vars
