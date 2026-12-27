@@ -11,6 +11,8 @@ spec:
   dependsOn:
     # OnePasswordItem for the Cloudflare API token
     - name: 1password
+    # Gateway API CRDs, for the gateway-httproute source
+    - name: envoy-gateway-crds
   sourceRef:
     kind: GitRepository
     name: flux-system
