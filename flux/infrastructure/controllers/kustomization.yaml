@@ -3,6 +3,3 @@ kind: Kustomization
 resources:
   - longhorn/
   - ingress-nginx/
-  - tailscale/
-  - external-dns/
-  - cloudflare/

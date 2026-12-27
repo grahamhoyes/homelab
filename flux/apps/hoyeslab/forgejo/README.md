@@ -8,7 +8,7 @@ This setup requires a few things available in the cluster:
 - [CloudNative-PG](https://cloudnative-pg.io/) for managed Postgres ([my deployment](/flux/apps/hoyeslab/database/cloudnative-pg/)), along with the [barman-cloud plugin](/flux/apps/hoyeslab/database/cloudnative-pg/barman-cloud/) for S3 backups.
 - [Dragonfly Operator](https://www.dragonflydb.io/) for a Redis-compatible cache ([my deployment](/flux/apps/hoyeslab/database/dragonfly/)).
 - [MetalLB](https://metallb.io/) (or equivalent) for `LoadBalancer` services.
-- [external-dns](/flux/infrastructure/controllers/external-dns/) configured to watch Services. This is what auto-creates the `git.hoyes.dev` A record from a Service annotation.
+- [external-dns](/flux/infrastructure/external-dns/) configured to watch Services. This is what auto-creates the `git.hoyes.dev` A record from a Service annotation.
 - [Envoy Gateway](/flux/infrastructure/envoy-gateway/README.md).
 - An NFS server with an SSD-backed share (see below).
 - [1Password Operator](/flux/infrastructure/1password/) (or any way of getting an admin user secret into the cluster).

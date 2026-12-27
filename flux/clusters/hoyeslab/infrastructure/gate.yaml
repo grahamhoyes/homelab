@@ -18,5 +18,7 @@ spec:
     - name: 1password
     - name: cert-manager-config
     - name: envoy-gateway-config
-    # TODO(#418): Replace with longhorn, tailscale and external-dns
+    - name: external-dns
+    - name: tailscale
+    # TODO(#418): Replace with longhorn
     - name: infrastructure-configs

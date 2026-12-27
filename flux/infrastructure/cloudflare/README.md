@@ -1,6 +1,6 @@
 # Cloudflare Tunnel
 
-This deploys a locally-managed [Cloudflare Tunnel](https://developers.cloudflare.com/tunnel/), which forwards traffic to the `cloudflare` Envoy Gateway. See the [Envoy Gateway README](../../envoy-gateway/README.md) for how to expose a service through it.
+This deploys a locally-managed [Cloudflare Tunnel](https://developers.cloudflare.com/tunnel/), which forwards traffic to the `cloudflare` Envoy Gateway. See the [Envoy Gateway README](../envoy-gateway/README.md) for how to expose a service through it.
 
 The tunnel and its DNS record are created manually, once per cluster. `CLUSTER_NAME` and `CLUSTER_DOMAIN` below must match the values provided by the flux post-build substitution.
 
