@@ -9,8 +9,6 @@ spec:
   path: ./flux/infrastructure/longhorn/app
   prune: true
   wait: true
-  # Uninstalling could delete every volume
-  deletionPolicy: Orphan
   sourceRef:
     kind: GitRepository
     name: flux-system
