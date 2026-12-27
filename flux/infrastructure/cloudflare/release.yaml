@@ -23,7 +23,7 @@ spec:
       ingress:
         # Public hostnames are created by external-dns for HTTPRoutes attached
         # to the `cloudflare` Gateway (see flux/infrastructure/envoy-gateway).
-        - hostname: "*.hoyes.dev"
+        - hostname: "*.${CLUSTER_DOMAIN}"
           service: "http://envoy-cloudflare.envoy-gateway-system.svc.cluster.local:80"
 
     image:
