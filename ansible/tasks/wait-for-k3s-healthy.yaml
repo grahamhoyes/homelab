@@ -1,0 +1,80 @@
+# Wait for every k3s node to be Ready and all Longhorn volumes to be fully
+# replicated, so that taking down a Proxmox node can't remove the last good
+# replica of a volume.
+#
+# Runs against a Proxmox host. Queries go through a control plane VM on a
+# different Proxmox host, so they don't depend on the node being rebooted.
+- name: Wait for k3s and Longhorn to be healthy
+  vars:
+    k3s_query_host: >-
+      {{
+        groups['k3s_servers']
+        | map('extract', hostvars)
+        | rejectattr('proxmox_host', 'eq', inventory_hostname)
+        | map(attribute='inventory_hostname')
+        | first
+      }}
+  delegate_to: "{{ k3s_query_host }}"
+  block:
+    # Each line is <name>|<Ready status>
+    - name: Wait for all k3s nodes to be Ready
+      ansible.builtin.command:
+        argv:
+          - k3s
+          - kubectl
+          - --request-timeout=10s
+          - get
+          - nodes
+          - -o
+          - 'jsonpath={range .items[*]}{.metadata.name}|{.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}'
+      register: k3s_nodes
+      changed_when: false
+      until:
+        - k3s_nodes.rc == 0
+        - k3s_nodes.stdout_lines | length > 0
+        - k3s_nodes.stdout_lines | reject('search', '\|True$') | list | length == 0
+      retries: "{{ (k3s_ready_timeout | int / 10) | int }}"
+      delay: 10
+
+    - name: Wait for all Longhorn nodes to be Ready
+      ansible.builtin.command:
+        argv:
+          - k3s
+          - kubectl
+          - --request-timeout=10s
+          - get
+          - nodes.longhorn.io
+          - --namespace=longhorn-system
+          - -o
+          - 'jsonpath={range .items[*]}{.metadata.name}|{.status.conditions[?(@.type=="Ready")].status}{"\n"}{end}'
+      register: longhorn_nodes
+      changed_when: false
+      until:
+        - longhorn_nodes.rc == 0
+        - longhorn_nodes.stdout_lines | length > 0
+        - longhorn_nodes.stdout_lines | reject('search', '\|True$') | list | length == 0
+      retries: "{{ (k3s_ready_timeout | int / 10) | int }}"
+      delay: 10
+
+    # Each line is <name>|<state>|<robustness>|<requested node>. A volume is OK if
+    # it's attached and healthy, or detached with nothing asking for it. Degraded,
+    # faulted, attaching, and detaching volumes all keep us waiting.
+    - name: Wait for all Longhorn volumes to be healthy
+      ansible.builtin.command:
+        argv:
+          - k3s
+          - kubectl
+          - --request-timeout=10s
+          - get
+          - volumes.longhorn.io
+          - --namespace=longhorn-system
+          - -o
+          - 'jsonpath={range .items[*]}{.metadata.name}|{.status.state}|{.status.robustness}|{.spec.nodeID}{"\n"}{end}'
+      register: longhorn_volumes
+      changed_when: false
+      until:
+        - longhorn_volumes.rc == 0
+        - longhorn_volumes.stdout_lines | length > 0
+        - longhorn_volumes.stdout_lines | reject('search', '\|attached\|healthy\||\|detached\|unknown\|$') | list | length == 0
+      retries: "{{ (longhorn_healthy_timeout | int / 10) | int }}"
+      delay: 10
